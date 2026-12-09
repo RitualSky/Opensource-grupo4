@@ -183,11 +183,18 @@ class CargaAcademicaIntegrationTest {
                 .andExpect(jsonPath("$").isArray());
         mvc.perform(get("/api/v1/reemplazos"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$").isArray());
+                .andExpect(jsonPath("$").isArray())
+                .andExpect(jsonPath("$.length()").value(1));
         mvc.perform(get("/api/v1/silabos"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$").isArray())
                 .andExpect(jsonPath("$.length()").value(3));
+        mvc.perform(get("/api/v1/auditoria").param("tipoEntidad", "CARGA"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(3));
+        mvc.perform(get("/api/v1/docentes/5/disponibilidades").param("ciclo", "2026-2"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1));
     }
 
     @Test

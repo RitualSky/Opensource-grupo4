@@ -44,7 +44,9 @@ mvn spring-boot:run
 ```
 
 El perfil `dev` se activa por defecto y utiliza H2 en memoria con datos de
-desarrollo. La API queda disponible en `http://localhost:8080`. La consola de
+desarrollo: cuatro sedes, cinco docentes, cuatro cursos, horarios
+disponibles, tres cargas, sílabos, un reemplazo y eventos iniciales de
+auditoría. La API queda disponible en `http://localhost:8080`. La consola de
 H2 está en `http://localhost:8080/h2-console` (usuario `sa`, sin contraseña).
 La interfaz de Swagger está en `http://localhost:8080/swagger-ui.html`.
 
