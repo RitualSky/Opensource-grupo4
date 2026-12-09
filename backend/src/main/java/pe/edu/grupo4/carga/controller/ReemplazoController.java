@@ -1,38 +1,50 @@
 package pe.edu.grupo4.carga.controller;
+
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.NotNull;
-import lombok.RequiredArgsConstructor;
-import org.springframework.web.bind.annotation.*;
-import pe.edu.grupo4.base.entity.Docente;
-import pe.edu.grupo4.base.repository.DocenteRepository;
-import pe.edu.grupo4.carga.entity.*;
-import pe.edu.grupo4.carga.repository.*;
-import pe.edu.grupo4.shared.exception.*;
-import java.time.LocalDate;
+import java.net.URI;
 import java.util.List;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+import pe.edu.grupo4.carga.dto.ReemplazoRequest;
+import pe.edu.grupo4.carga.dto.ReemplazoResponse;
+import pe.edu.grupo4.carga.service.ReemplazoService;
 
-record ReemplazoRequest(@NotNull Long cargaId,@NotNull Long docenteReemplazoId,@NotNull LocalDate fecha,@NotNull String motivo){}
-
-@RestController @RequestMapping("/api/v1/reemplazos") @RequiredArgsConstructor
+@RestController
+@RequestMapping("/api/v1/reemplazos")
+@RequiredArgsConstructor
+@Tag(name = "Reemplazos", description = "Registro y confirmación de contingencias docentes")
 public class ReemplazoController {
-    private final ReemplazoContingenciaRepository reemplazos;
-    private final CargaAcademicaRepository cargas;
-    private final DocenteRepository docentes;
+    private final ReemplazoService reemplazoService;
 
     @GetMapping
-    public List<ReemplazoContingencia> listar(){return reemplazos.findAll();}
-    @PostMapping
-    public ReemplazoContingencia crear(@Valid @RequestBody ReemplazoRequest r){
-        CargaAcademica carga=cargas.findById(r.cargaId()).orElseThrow(() -> new RecursoNoEncontradoException("No existe la carga"));
-        Docente reemplazo=docentes.findById(r.docenteReemplazoId()).orElseThrow(() -> new RecursoNoEncontradoException("No existe el docente"));
-        if(!reemplazo.getEspecialidad().equalsIgnoreCase(carga.getCurso().getEspecialidadRequerida())) throw new ConflictoNegocioException("Especialidad incompatible");
-        ReemplazoContingencia x=new ReemplazoContingencia(null,carga,carga.getDocente(),reemplazo,r.fecha(),r.motivo(),ReemplazoContingencia.Estado.REGISTRADO);
-        return reemplazos.save(x);
+    public List<ReemplazoResponse> listar() {
+        return reemplazoService.listar();
     }
+
+    @PostMapping
+    @Operation(summary = "Registrar reemplazo", description = "Valida disponibilidad, perfil y conflictos del docente reemplazante.")
+    public ResponseEntity<ReemplazoResponse> crear(@Valid @RequestBody ReemplazoRequest request) {
+        ReemplazoResponse response = reemplazoService.crear(request);
+        return ResponseEntity.created(URI.create("/api/v1/reemplazos/" + response.id()))
+                .body(response);
+    }
+
     @PutMapping("/{id}/confirmar")
-    public ReemplazoContingencia confirmar(@PathVariable Long id){
-        ReemplazoContingencia x=reemplazos.findById(id).orElseThrow(() -> new RecursoNoEncontradoException("No existe el reemplazo"));
-        x.setEstado(ReemplazoContingencia.Estado.CONFIRMADO);
-        return reemplazos.save(x);
+    public ReemplazoResponse confirmar(@PathVariable Long id) {
+        return reemplazoService.confirmar(id);
+    }
+
+    @PutMapping("/{id}/descartar")
+    public ReemplazoResponse descartar(@PathVariable Long id) {
+        return reemplazoService.descartar(id);
     }
 }

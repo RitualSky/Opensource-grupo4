@@ -31,7 +31,16 @@ describe('CargaFormComponent',()=> {
       cursos:[{id:2,nombre:'Gestión',especialidadRequerida:'Gestión'}],
       sedes:[],ciclos:[]
     };
-    f.componentInstance.form.patchValue({docenteId:1,cursoId:2});
+    f.componentInstance.form.patchValue({
+      cicloAcademico:'2026-2',
+      docenteId:1,
+      cursoId:2,
+      seccion:'A',
+      sedeId:1,
+      diaSemana:'MONDAY',
+      horaInicio:'18:00',
+      horaFin:'20:00'
+    });
     let sent=false;f.componentInstance.guardar.subscribe(()=>sent=true);f.componentInstance.submit();
     expect(sent).toBeFalse();
     expect(notifications.current()?.message).toContain('deben tener especialidades compatibles');

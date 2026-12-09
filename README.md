@@ -6,11 +6,11 @@ API REST desarrollada con Spring Boot.
 
 ## Estado actual
 
-La funcionalidad implementada permite consultar, registrar, editar y anular
-cargas académicas, además de consultar los catálogos que alimentan el
-formulario. La API valida la especialidad del docente, su disponibilidad, los
-cruces de horario, el tiempo de traslado entre sedes y el máximo de horas
-semanales.
+La aplicación permite administrar disponibilidad docente, registrar y
+consultar cargas, gestionar contingencias y reemplazos, revisar sílabos,
+consultar horarios y exportar reportes. La API valida especialidad,
+disponibilidad por ciclo y sede, topes semanales, cruces y traslados entre
+sedes. También registra auditoría de las operaciones relevantes.
 
 Las interfaces de referencia de las historias de usuario y los diagramas del
 sistema están en [`docs/`](./docs/).
@@ -20,13 +20,13 @@ sistema están en [`docs/`](./docs/).
 | Componente | Tecnología |
 |---|---|
 | Frontend | Angular 22, TypeScript, RxJS |
-| Backend | Java 25, Spring Boot 3.5 |
+| Backend | Java 17, Spring Boot 3.5 |
 | Persistencia | Spring Data JPA; H2 en desarrollo y PostgreSQL en producción |
 | Contrato de API | REST sobre HTTP, con JSON |
 
 ## Requisitos
 
-- Java 25.
+- Java 17 (JDK 17; Maven compiler target 17).
 - Maven 3.9 o posterior.
 - Node.js compatible con Angular 22: `^22.22.3`, `^24.15.0` o `>=26.0.0`.
 - npm, incluido con Node.js.
@@ -83,23 +83,47 @@ La API usa el prefijo `/api/v1`.
 | Método | Ruta | Descripción |
 |---|---|---|
 | `GET` | `/cargas-academicas?ciclo=&sedeId=&docenteId=` | Lista cargas con filtros opcionales |
+| `GET` | `/cargas-academicas/agrupadas?ciclo=&sedeId=&docenteId=` | Agrupa cargas activas por ciclo, sede y docente |
 | `GET` | `/cargas-academicas/{id}` | Obtiene una carga |
 | `POST` | `/cargas-academicas` | Registra una carga |
 | `PUT` | `/cargas-academicas/{id}` | Actualiza una carga |
 | `DELETE` | `/cargas-academicas/{id}` | Anula una carga |
 | `GET` | `/catalogos` | Obtiene docentes, cursos, sedes y ciclos |
-| `GET` | `/disponibilidades?docenteId=` | Lista disponibilidad docente |
+| `GET` | `/disponibilidades?ciclo=&docenteId=` | Lista disponibilidad por ciclo y docente |
 | `POST` | `/disponibilidades` | Registra un bloque de disponibilidad |
+| `GET` | `/disponibilidades/{id}` | Obtiene un bloque de disponibilidad |
+| `PUT` | `/disponibilidades/{id}` | Actualiza disponibilidad, incluido el ciclo académico |
 | `DELETE` | `/disponibilidades/{id}` | Elimina disponibilidad |
+| `GET` | `/docentes/{id}/disponibilidades?ciclo=` | Consulta la disponibilidad de un docente y ciclo |
+| `GET` | `/docentes/{id}/horario?ciclo=` | Obtiene el horario semanal de cargas activas |
+| `GET/POST` | `/sedes` | Lista o registra sedes |
+| `GET/PUT/DELETE` | `/sedes/{id}` | Consulta, actualiza o elimina una sede |
+| `GET/POST` | `/docentes` | Lista o registra docentes |
+| `GET/PUT/DELETE` | `/docentes/{id}` | Consulta, actualiza o elimina un docente |
+| `GET/POST` | `/cursos` | Lista o registra cursos |
+| `GET/PUT/DELETE` | `/cursos/{id}` | Consulta, actualiza o elimina un curso |
 | `GET` | `/reemplazos` | Lista contingencias y reemplazos |
 | `POST` | `/reemplazos` | Registra un reemplazo docente |
 | `PUT` | `/reemplazos/{id}/confirmar` | Confirma un reemplazo |
+| `PUT` | `/reemplazos/{id}/descartar` | Descarta una solicitud de reemplazo |
+| `GET` | `/reportes/carga-academica?ciclo=&sedeId=` | Resumen de cargas y horas por sede/docente |
+| `GET` | `/reportes/carga-academica/exportar?ciclo=&sedeId=` | Exporta el detalle de cargas como CSV UTF-8 |
 | `GET` | `/silabos?ciclo=&estado=` | Lista sílabos con filtros |
 | `POST` | `/silabos` | Registra un sílabo |
 | `PUT` | `/silabos/{id}/estado` | Cambia el estado de aprobación |
+| `GET` | `/auditoria?tipoEntidad=&entidadId=` | Lista hasta 200 eventos de auditoría |
 
 Las operaciones de escritura validan los datos de entrada y las reglas de
-negocio. Los errores se devuelven en un formato uniforme.
+negocio. La disponibilidad se guarda por ciclo académico. Los errores se
+devuelven en un formato uniforme con `timestamp`, `status`, `error`, `mensaje`
+y `path`; `message` se conserva como alias por compatibilidad con el frontend.
+La especificación OpenAPI está disponible en
+`http://localhost:8080/swagger-ui.html`.
+
+La interfaz Angular incluye programación y consulta de cargas, disponibilidad,
+reemplazos, revisión de sílabos, horario docente, reportes CSV e historial.
+Los contratos request/response se documentan en
+[`docs/api/ejemplos-johan.md`](./docs/api/ejemplos-johan.md).
 
 ## Pruebas
 
@@ -112,7 +136,10 @@ mvn clean verify
 
 `mvn clean verify` genera el reporte de JaCoCo en
 `backend/target/site/jacoco/index.html` y verifica una cobertura de líneas
-mínima de 95 % para `pe.edu.grupo4.carga.service`.
+mínima de 95 % en los paquetes de servicios de cargas, catálogos,
+disponibilidad, reportes y auditoría.
+En la verificación de esta rama, JaCoCo alcanzó 95 % de líneas para el bundle
+completo; se ejecutaron 57 pruebas backend sin fallos.
 
 Ejecuta las pruebas del frontend desde `frontend/`:
 
@@ -122,6 +149,27 @@ npm test -- --watch=false
 
 Karma ejecuta las pruebas en modo headless; asegúrate de tener disponible
 Chrome o configura un navegador Chromium compatible.
+La última ejecución local pasó 19 pruebas frontend.
+
+## Ramas y Pull Requests
+
+- Usa ramas breves con el formato `feature/<integrante>-<tarea>` (por ejemplo,
+  `feature/jojanms`).
+- Abre Pull Requests hacia `master`; describe las historias atendidas, enlaza
+  los issues y adjunta los comandos/resultados de pruebas.
+- Revisa los cambios de otros integrantes y no incluyas archivos generados,
+  credenciales ni cambios ajenos al alcance del Pull Request.
+
+## Supuestos del repositorio
+
+- Backend Java 17, Spring Boot 3.5 y Angular 22, según el acuerdo de entrega.
+- El esquema de `schema.sql` es la fuente del perfil `prod`; las tablas nuevas
+  o columnas añadidas deben desplegarse antes de arrancar la aplicación con
+  `ddl-auto: validate`.
+- El campo de error `message` se mantiene además de `mensaje` por compatibilidad
+  con el cliente Angular existente.
+- El perfil de docente se consulta por su identificador; la aplicación no
+  incorpora autenticación ni control de identidad del docente.
 
 ## Estructura del repositorio
 
@@ -150,6 +198,8 @@ docs/
 - [Definición de arquitectura](./docs/arch/Definicion-arch.md)
 - [Diagrama de arquitectura](./docs/arch/diagrama-arch.png)
 - [Modelo de base de datos](./docs/bd/modelado-base-datos.png)
+- [Diagrama ER y script SQL](./docs/bd/modelo-er.md)
+- [Pendientes y contratos del equipo](./PENDIENTES.md)
 
 ### Historias de usuario de referencia
 

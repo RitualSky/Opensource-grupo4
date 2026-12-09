@@ -3,11 +3,11 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { CargaAcademicaComponent } from './features/carga-academica/carga-academica.component';
 import { CargaAcademicaService } from './core/services/carga-academica.service';
-import { CargaAcademica, Catalogos, Disponibilidad, ReemplazoContingencia, Silabo } from './core/models/carga-academica.model';
+import { Auditoria, CargaAcademica, Catalogos, Disponibilidad, HorarioDocente, ReemplazoContingencia, ReporteCargaAcademica, Silabo } from './core/models/carga-academica.model';
 import { LoadingService } from './core/services/loading.service';
 import { NotificationService } from './core/services/notification.service';
 
-type Modulo = 'inicio' | 'disponibilidad' | 'nueva' | 'consultar' | 'reemplazos' | 'silabos';
+type Modulo = 'inicio' | 'disponibilidad' | 'nueva' | 'consultar' | 'horario' | 'reportes' | 'reemplazos' | 'silabos' | 'historial';
 
 @Component({
   selector: 'app-root',
@@ -51,12 +51,21 @@ type Modulo = 'inicio' | 'disponibilidad' | 'nueva' | 'consultar' | 'reemplazos'
           <button type="button" class="nav-link" [class.active]="tab==='consultar'" (click)="navigate('consultar')">
             <span class="nav-icon">▤</span><span>Cargas académicas</span>
           </button>
+          <button type="button" class="nav-link" [class.active]="tab==='horario'" (click)="navigate('horario')">
+            <span class="nav-icon">▦</span><span>Horario docente</span>
+          </button>
+          <button type="button" class="nav-link" [class.active]="tab==='reportes'" (click)="navigate('reportes')">
+            <span class="nav-icon">▥</span><span>Reportes</span>
+          </button>
           <span class="nav-group">SEGUIMIENTO</span>
           <button type="button" class="nav-link" [class.active]="tab==='reemplazos'" (click)="navigate('reemplazos')">
             <span class="nav-icon">⇄</span><span>Reemplazos</span>
           </button>
           <button type="button" class="nav-link" [class.active]="tab==='silabos'" (click)="navigate('silabos')">
             <span class="nav-icon">▧</span><span>Sílabos</span>
+          </button>
+          <button type="button" class="nav-link" [class.active]="tab==='historial'" (click)="navigate('historial')">
+            <span class="nav-icon">◷</span><span>Historial</span>
           </button>
         </nav>
         <div class="sidebar-footer">
@@ -137,6 +146,11 @@ type Modulo = 'inicio' | 'disponibilidad' | 'nueva' | 'consultar' | 'reemplazos'
               <p>Registra los días, horarios y sedes en los que cada docente puede dictar clases. Las asignaciones usarán esta información para validar horarios.</p>
             </div>
             <div class="form-grid">
+              <label>Ciclo académico
+                <select [(ngModel)]="disponibilidad.cicloAcademico" (ngModelChange)="cargarDisponibilidad()">
+                  <option *ngFor="let c of catalogos?.ciclos" [value]="c.id">{{c.nombre}}</option>
+                </select>
+              </label>
               <label>Docente
                 <select [(ngModel)]="disponibilidad.docenteId" (ngModelChange)="cargarDisponibilidad()">
                   <option [ngValue]="null">Todos los docentes</option>
@@ -160,10 +174,10 @@ type Modulo = 'inicio' | 'disponibilidad' | 'nueva' | 'consultar' | 'reemplazos'
             <div class="form-actions"><button type="button" (click)="guardarDisponibilidad()">Guardar disponibilidad</button></div>
             <div class="table-wrap">
               <table>
-                <thead><tr><th>Docente</th><th>Día</th><th>Sede</th><th>Horario disponible</th><th>Acción</th></tr></thead>
+                <thead><tr><th>Ciclo</th><th>Docente</th><th>Día</th><th>Sede</th><th>Horario disponible</th><th>Acción</th></tr></thead>
                 <tbody>
-                  <tr *ngFor="let v of disponibilidades"><td>{{v.docente}}</td><td>{{diaLabel(v.diaSemana)}}</td><td>{{v.sede}}</td><td>{{v.horaInicio}}–{{v.horaFin}}</td><td><button class="danger" (click)="eliminarDisponibilidad(v)">Eliminar</button></td></tr>
-                  <tr *ngIf="!disponibilidades.length"><td colspan="5" class="empty-state">No hay horarios de disponibilidad registrados para este filtro.</td></tr>
+                  <tr *ngFor="let v of disponibilidades"><td>{{v.cicloAcademico}}</td><td>{{v.docente}}</td><td>{{diaLabel(v.diaSemana)}}</td><td>{{v.sede}}</td><td>{{v.horaInicio}}–{{v.horaFin}}</td><td><button class="danger" (click)="eliminarDisponibilidad(v)">Eliminar</button></td></tr>
+                  <tr *ngIf="!disponibilidades.length"><td colspan="6" class="empty-state">No hay horarios de disponibilidad registrados para este filtro.</td></tr>
                 </tbody>
               </table>
             </div>
@@ -207,7 +221,12 @@ type Modulo = 'inicio' | 'disponibilidad' | 'nueva' | 'consultar' | 'reemplazos'
                     <td>{{r.carga?.curso}}</td><td>{{r.docenteOriginal?.nombres}} {{r.docenteOriginal?.apellidos}}</td>
                     <td>{{r.docenteReemplazo?.nombres}} {{r.docenteReemplazo?.apellidos}}</td><td>{{r.fecha}}</td><td>{{r.motivo}}</td>
                     <td><span class="badge">{{estadoReemplazo(r.estado)}}</span></td>
-                    <td><button *ngIf="r.estado==='REGISTRADO'" (click)="confirmarReemplazo(r)">Confirmar</button></td>
+                    <td class="action-cell">
+                      <ng-container *ngIf="r.estado==='REGISTRADO'">
+                        <button (click)="confirmarReemplazo(r)">Confirmar</button>
+                        <button class="secondary" (click)="descartarReemplazo(r)">Descartar</button>
+                      </ng-container>
+                    </td>
                   </tr>
                   <tr *ngIf="!reemplazos.length"><td colspan="7" class="empty-state">Aún no se han registrado reemplazos.</td></tr>
                 </tbody>
@@ -247,6 +266,75 @@ type Modulo = 'inicio' | 'disponibilidad' | 'nueva' | 'consultar' | 'reemplazos'
               </table>
             </div>
           </section>
+
+          <section *ngIf="tab==='horario'" class="card module-card">
+            <div class="module-intro"><h2>Horario semanal del docente</h2><p>Consulta las cargas activas ordenadas por día y hora para un ciclo académico.</p></div>
+            <div class="form-grid">
+              <label>Docente
+                <select [(ngModel)]="docenteHorarioId" (ngModelChange)="cargarHorario()">
+                  <option [ngValue]="null">Selecciona un docente</option>
+                  <option *ngFor="let d of catalogos?.docentes" [ngValue]="d.id">{{d.nombre}}</option>
+                </select>
+              </label>
+              <label>Ciclo académico<input [(ngModel)]="cicloHorario" (keyup.enter)="cargarHorario()"></label>
+              <div class="form-actions"><button type="button" (click)="cargarHorario()">Consultar horario</button></div>
+            </div>
+            <div *ngIf="horarioDocente as horario" class="report-summary">
+              <strong>{{horario.docente}}</strong><span>{{horario.cicloAcademico}}</span>
+              <span>{{horario.horasSemanales}} horas semanales</span>
+            </div>
+            <div class="table-wrap">
+              <table><thead><tr><th>Día</th><th>Horario</th><th>Curso / sección</th><th>Sede</th><th>Horas semanales</th></tr></thead>
+                <tbody>
+                  <tr *ngFor="let c of horarioDocente?.cargas"><td>{{diaLabel(c.diaSemana)}}</td><td>{{c.horaInicio}}–{{c.horaFin}}</td><td>{{c.curso}} / {{c.seccion}}</td><td>{{c.sede}}</td><td>{{c.horasAcumuladas}}</td></tr>
+                  <tr *ngIf="horarioDocente && !horarioDocente.cargas.length"><td colspan="5" class="empty-state">El docente no tiene cargas activas en este ciclo.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section *ngIf="tab==='reportes'" class="card module-card">
+            <div class="module-intro"><h2>Distribución de carga académica</h2><p>Resumen de horas y asignaciones activas por sede y docente. Puedes descargar el detalle en CSV.</p></div>
+            <div class="form-grid">
+              <label>Ciclo académico<input [(ngModel)]="cicloReporte"></label>
+              <label>Sede
+                <select [(ngModel)]="sedeReporteId">
+                  <option [ngValue]="null">Todas las sedes</option>
+                  <option *ngFor="let s of catalogos?.sedes" [ngValue]="s.id">{{s.nombre}}</option>
+                </select>
+              </label>
+              <div class="form-actions"><button type="button" (click)="cargarReporte()">Actualizar reporte</button><button type="button" class="secondary" [disabled]="!reporte" (click)="descargarReporte()">Exportar CSV</button></div>
+            </div>
+            <div *ngIf="reporte as r">
+              <div class="report-summary"><strong>{{r.cargasActivas}} cargas activas</strong><span>{{r.horasAsignadas}} horas asignadas</span><span>{{r.cicloAcademico}}</span></div>
+              <div class="report-grid">
+                <article class="report-card"><h3>Horas por sede</h3>
+                  <div *ngFor="let item of r.porSede" class="report-bar-row"><span>{{item.sede}}</span><div class="report-bar"><i [style.width.%]="porcentaje(item.horasAsignadas,r.horasAsignadas)"></i></div><strong>{{item.horasAsignadas}} h</strong></div>
+                  <p *ngIf="!r.porSede.length" class="empty-state">No hay cargas para los filtros seleccionados.</p>
+                </article>
+                <article class="report-card"><h3>Horas por docente</h3>
+                  <div *ngFor="let item of r.porDocente" class="report-bar-row"><span>{{item.docente}}</span><div class="report-bar"><i [style.width.%]="porcentaje(item.horasAsignadas,r.horasAsignadas)"></i></div><strong>{{item.horasAsignadas}} h</strong></div>
+                  <p *ngIf="!r.porDocente.length" class="empty-state">No hay docentes con carga en este ciclo.</p>
+                </article>
+              </div>
+            </div>
+          </section>
+
+          <section *ngIf="tab==='historial'" class="card module-card">
+            <div class="module-intro"><h2>Historial de cambios</h2><p>Trazabilidad de registros, anulaciones, reemplazos y decisiones sobre sílabos.</p></div>
+            <div class="form-grid">
+              <label>Tipo de evento
+                <select [(ngModel)]="filtroAuditoria" (ngModelChange)="cargarAuditoria()">
+                  <option value="">Todos</option><option value="CARGA">Cargas</option><option value="REEMPLAZO">Reemplazos</option><option value="SILABO">Sílabos</option>
+                </select>
+              </label>
+            </div>
+            <div class="table-wrap"><table><thead><tr><th>Fecha</th><th>Tipo</th><th>Id</th><th>Acción</th><th>Detalle</th></tr></thead>
+              <tbody><tr *ngFor="let item of historial"><td>{{item.fecha | date:'short'}}</td><td>{{item.tipoEntidad}}</td><td>{{item.entidadId}}</td><td><span class="badge">{{item.accion}}</span></td><td>{{item.descripcion}}</td></tr>
+                <tr *ngIf="!historial.length"><td colspan="5" class="empty-state">No hay eventos para mostrar.</td></tr>
+              </tbody>
+            </table></div>
+          </section>
         </main>
       </div>
     </div>
@@ -262,13 +350,21 @@ export class AppComponent implements OnInit {
   disponibilidades: Disponibilidad[] = [];
   reemplazos: ReemplazoContingencia[] = [];
   silabos: Silabo[] = [];
+  reporte?: ReporteCargaAcademica;
+  horarioDocente?: HorarioDocente;
+  historial: Auditoria[] = [];
+  cicloReporte = '2026-2';
+  cicloHorario = '2026-2';
+  docenteHorarioId: number | null = null;
+  sedeReporteId: number | null = null;
+  filtroAuditoria = '';
   dias = [
     { value: 'MONDAY', label: 'Lunes' }, { value: 'TUESDAY', label: 'Martes' },
     { value: 'WEDNESDAY', label: 'Miércoles' }, { value: 'THURSDAY', label: 'Jueves' },
     { value: 'FRIDAY', label: 'Viernes' }, { value: 'SATURDAY', label: 'Sábado' },
     { value: 'SUNDAY', label: 'Domingo' }
   ];
-  disponibilidad = { docenteId: null as number | null, diaSemana: 'MONDAY', horaInicio: '08:00', horaFin: '10:00', sedeId: null as number | null };
+  disponibilidad = { cicloAcademico: '2026-2', docenteId: null as number | null, diaSemana: 'MONDAY', horaInicio: '08:00', horaFin: '10:00', sedeId: null as number | null };
   reemplazo = { cargaId: null as number | null, docenteReemplazoId: null as number | null, fecha: '', motivo: '' };
   busquedaSilabo = '';
   filtroSilabo = '';
@@ -279,8 +375,11 @@ export class AppComponent implements OnInit {
       disponibilidad: 'Disponibilidad docente',
       nueva: 'Nueva asignación de carga',
       consultar: 'Consulta de cargas académicas',
+      horario: 'Horario semanal del docente',
+      reportes: 'Reportes de carga académica',
       reemplazos: 'Contingencias y reemplazos',
-      silabos: 'Gestión de sílabos'
+      silabos: 'Gestión de sílabos',
+      historial: 'Historial de cambios'
     };
     return titles[this.tab];
   }
@@ -291,8 +390,11 @@ export class AppComponent implements OnInit {
       disponibilidad: 'Configura los horarios en que cada docente puede dictar clases.',
       nueva: 'Programa cursos con docentes disponibles y especialidades compatibles.',
       consultar: 'Busca, revisa y actualiza las cargas académicas registradas.',
+      horario: 'Consulta las asignaciones activas de un docente para el ciclo seleccionado.',
+      reportes: 'Analiza la distribución de horas por sede y docente y exporta el detalle.',
       reemplazos: 'Gestiona ausencias y confirma quién cubrirá cada clase.',
-      silabos: 'Revisa entregas, comunica observaciones y aprueba sílabos.'
+      silabos: 'Revisa entregas, comunica observaciones y aprueba sílabos.',
+      historial: 'Consulta los eventos registrados para mantener trazabilidad de los cambios.'
     };
     return descriptions[this.tab];
   }
@@ -333,10 +435,13 @@ export class AppComponent implements OnInit {
 
   navigate(tab: Modulo): void {
     this.tab = tab;
+    if (tab === 'disponibilidad') this.cargarDisponibilidad();
+    if (tab === 'reportes') this.cargarReporte();
+    if (tab === 'historial') this.cargarAuditoria();
   }
 
   cargarDisponibilidad(): void {
-    this.api.disponibilidades(this.disponibilidad.docenteId || undefined).subscribe({
+    this.api.disponibilidades(this.disponibilidad.docenteId || undefined, this.disponibilidad.cicloAcademico).subscribe({
       next: x => this.disponibilidades = x,
       error: e => this.notifications.showError(e.message)
     });
@@ -352,6 +457,7 @@ export class AppComponent implements OnInit {
       return;
     }
     this.api.guardarDisponibilidad({
+      cicloAcademico: this.disponibilidad.cicloAcademico,
       docenteId: this.disponibilidad.docenteId,
       diaSemana: this.disponibilidad.diaSemana,
       horaInicio: this.disponibilidad.horaInicio,
@@ -393,11 +499,61 @@ export class AppComponent implements OnInit {
     });
   }
 
+  descartarReemplazo(r: ReemplazoContingencia): void {
+    this.api.descartarReemplazo(r.id).subscribe({
+      next: () => this.cargarReemplazos('Solicitud de reemplazo descartada.'),
+      error: e => this.notifications.showError(e.message)
+    });
+  }
+
   private cargarReemplazos(successMessage?: string): void {
     this.api.reemplazos().subscribe({
       next: x => { this.reemplazos = x; if (successMessage) this.notifications.showSuccess(successMessage); },
       error: e => this.notifications.showError(e.message)
     });
+  }
+
+  cargarHorario(): void {
+    if (!this.docenteHorarioId) {
+      this.horarioDocente = undefined;
+      return;
+    }
+    this.api.horarioDocente(this.docenteHorarioId, this.cicloHorario).subscribe({
+      next: horario => this.horarioDocente = horario,
+      error: error => this.notifications.showError(error.message)
+    });
+  }
+
+  cargarReporte(): void {
+    this.api.reporte(this.cicloReporte, this.sedeReporteId || undefined).subscribe({
+      next: reporte => this.reporte = reporte,
+      error: error => this.notifications.showError(error.message)
+    });
+  }
+
+  descargarReporte(): void {
+    this.api.exportarReporte(this.cicloReporte, this.sedeReporteId || undefined).subscribe({
+      next: file => {
+        const url = URL.createObjectURL(file);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `carga-academica-${this.cicloReporte}.csv`;
+        link.click();
+        URL.revokeObjectURL(url);
+      },
+      error: error => this.notifications.showError(error.message)
+    });
+  }
+
+  cargarAuditoria(): void {
+    this.api.auditoria(this.filtroAuditoria || undefined).subscribe({
+      next: events => this.historial = events,
+      error: error => this.notifications.showError(error.message)
+    });
+  }
+
+  porcentaje(value: number, total: number): number {
+    return total > 0 ? Math.min(100, value * 100 / total) : 0;
   }
 
   cargarSilabos(): void {

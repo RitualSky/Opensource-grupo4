@@ -1,5 +1,45 @@
 package pe.edu.grupo4.shared.controller;
-import lombok.RequiredArgsConstructor; import org.springframework.web.bind.annotation.*; import pe.edu.grupo4.base.repository.*; import java.util.*;
-@RestController @RequestMapping("/api/v1/catalogos") @RequiredArgsConstructor public class CatalogoController {private final DocenteRepository docentes;private final CursoRepository cursos;private final SedeRepository sedes;
- @GetMapping public Map<String,Object> listar(){return Map.of("docentes",docentes.findAll().stream().map(d->Map.of("id",d.getId(),"nombre",d.getNombreCompleto(),"especialidad",d.getEspecialidad())).toList(),"cursos",cursos.findAll().stream().map(c->Map.of("id",c.getId(),"nombre",c.getNombre(),"especialidadRequerida",c.getEspecialidadRequerida())).toList(),"sedes",sedes.findAll().stream().map(s->Map.of("id",s.getId(),"nombre",s.getNombre())).toList(),"ciclos",List.of(Map.of("id","2026-2","nombre","2026-2")));}
+
+import java.util.List;
+import lombok.RequiredArgsConstructor;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+import pe.edu.grupo4.base.dto.CatalogosResponse;
+import pe.edu.grupo4.base.entity.Docente;
+import pe.edu.grupo4.base.repository.CursoRepository;
+import pe.edu.grupo4.base.repository.DocenteRepository;
+import pe.edu.grupo4.base.repository.SedeRepository;
+
+@RestController
+@RequestMapping("/api/v1/catalogos")
+@RequiredArgsConstructor
+public class CatalogoController {
+    private final DocenteRepository docentes;
+    private final CursoRepository cursos;
+    private final SedeRepository sedes;
+
+    @GetMapping
+    public CatalogosResponse listar() {
+        return new CatalogosResponse(
+                docentes.findAll().stream()
+                        .filter(docente -> docente.getEstado() == Docente.EstadoDocente.ACTIVO)
+                        .map(docente -> new CatalogosResponse.DocenteOption(
+                                docente.getId(),
+                                docente.getNombreCompleto(),
+                                docente.getEspecialidad()))
+                        .toList(),
+                cursos.findAll().stream()
+                        .map(curso -> new CatalogosResponse.CursoOption(
+                                curso.getId(),
+                                curso.getNombre(),
+                                curso.getEspecialidadRequerida()))
+                        .toList(),
+                sedes.findAll().stream()
+                        .map(sede -> new CatalogosResponse.SedeOption(
+                                sede.getId(),
+                                sede.getNombre()))
+                        .toList(),
+                List.of(new CatalogosResponse.PeriodoOption("2026-2", "2026-2")));
+    }
 }

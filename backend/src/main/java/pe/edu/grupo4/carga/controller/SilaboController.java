@@ -1,39 +1,51 @@
 package pe.edu.grupo4.carga.controller;
+
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
-import lombok.RequiredArgsConstructor;
-import org.springframework.web.bind.annotation.*;
-import pe.edu.grupo4.base.repository.*;
-import pe.edu.grupo4.carga.entity.Silabo;
-import pe.edu.grupo4.carga.repository.SilaboRepository;
-import pe.edu.grupo4.shared.exception.RecursoNoEncontradoException;
-import java.time.Instant;
+import java.net.URI;
 import java.util.List;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+import pe.edu.grupo4.carga.dto.SilaboEstadoRequest;
+import pe.edu.grupo4.carga.dto.SilaboRequest;
+import pe.edu.grupo4.carga.dto.SilaboResponse;
+import pe.edu.grupo4.carga.service.SilaboService;
 
-record SilaboRequest(@NotNull String cicloAcademico,@NotNull Long cursoId,@NotNull Long docenteId,@NotBlank String version,String urlDocumento,String observaciones){}
-record SilaboEstadoRequest(@NotNull Silabo.EstadoAprobacion estado,String observaciones){}
-
-@RestController @RequestMapping("/api/v1/silabos") @RequiredArgsConstructor
+@RestController
+@RequestMapping("/api/v1/silabos")
+@RequiredArgsConstructor
+@Tag(name = "Sílabos", description = "Registro, revisión y aprobación de sílabos")
 public class SilaboController {
-    private final SilaboRepository silabos;
-    private final CursoRepository cursos;
-    private final DocenteRepository docentes;
+    private final SilaboService silaboService;
 
     @GetMapping
-    public List<Silabo> listar(@RequestParam(required=false) String ciclo,@RequestParam(required=false) String estado){
-        return silabos.findAll().stream().filter(s -> ciclo==null || s.getCicloAcademico().equals(ciclo)).filter(s -> estado==null || s.getEstadoAprobacion().name().equalsIgnoreCase(estado)).toList();
+    public List<SilaboResponse> listar(
+            @RequestParam(required = false) String ciclo,
+            @RequestParam(required = false) String estado) {
+        return silaboService.listar(ciclo, estado);
     }
+
     @PostMapping
-    public Silabo crear(@Valid @RequestBody SilaboRequest r){
-        var curso=cursos.findById(r.cursoId()).orElseThrow(() -> new RecursoNoEncontradoException("No existe el curso"));
-        var docente=docentes.findById(r.docenteId()).orElseThrow(() -> new RecursoNoEncontradoException("No existe el docente"));
-        return silabos.save(new Silabo(null,r.cicloAcademico(),curso,docente,r.version(),r.urlDocumento(),Silabo.EstadoAprobacion.PENDIENTE,r.observaciones(),Instant.now()));
+    @Operation(summary = "Registrar sílabo", description = "Crea una entrega pendiente de revisión.")
+    public ResponseEntity<SilaboResponse> crear(@Valid @RequestBody SilaboRequest request) {
+        SilaboResponse response = silaboService.crear(request);
+        return ResponseEntity.created(URI.create("/api/v1/silabos/" + response.id()))
+                .body(response);
     }
+
     @PutMapping("/{id}/estado")
-    public Silabo cambiarEstado(@PathVariable Long id,@Valid @RequestBody SilaboEstadoRequest r){
-        Silabo s=silabos.findById(id).orElseThrow(() -> new RecursoNoEncontradoException("No existe el sílabo"));
-        s.setEstadoAprobacion(r.estado());s.setObservaciones(r.observaciones());s.setFechaActualizacion(Instant.now());
-        return silabos.save(s);
+    public SilaboResponse cambiarEstado(
+            @PathVariable Long id,
+            @Valid @RequestBody SilaboEstadoRequest request) {
+        return silaboService.cambiarEstado(id, request);
     }
 }

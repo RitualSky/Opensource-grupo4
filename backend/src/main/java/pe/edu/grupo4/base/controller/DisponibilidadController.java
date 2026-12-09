@@ -1,50 +1,62 @@
 package pe.edu.grupo4.base.controller;
 
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.NotNull;
+import java.net.URI;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
-import org.springframework.web.bind.annotation.*;
-import pe.edu.grupo4.base.entity.*;
-import pe.edu.grupo4.base.repository.*;
-import pe.edu.grupo4.shared.exception.RecursoNoEncontradoException;
-
-import java.time.*;
-import java.util.*;
-
-record DisponibilidadRequest(@NotNull Long docenteId,@NotNull DayOfWeek diaSemana,@NotNull LocalTime horaInicio,@NotNull LocalTime horaFin,@NotNull Long sedeId){}
-record DisponibilidadResponse(Long id,Long docenteId,String docente,DayOfWeek diaSemana,LocalTime horaInicio,LocalTime horaFin,Long sedeId,String sede){}
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import pe.edu.grupo4.base.dto.DisponibilidadRequest;
+import pe.edu.grupo4.base.dto.DisponibilidadResponse;
+import pe.edu.grupo4.base.service.DisponibilidadService;
 
 @RestController
 @RequestMapping("/api/v1/disponibilidades")
 @RequiredArgsConstructor
+@Tag(name = "Disponibilidad", description = "CRUD de disponibilidad docente por ciclo académico")
 public class DisponibilidadController {
-    private final DisponibilidadDocenteRepository disponibilidades;
-    private final DocenteRepository docentes;
-    private final SedeRepository sedes;
+    private final DisponibilidadService disponibilidadService;
 
     @GetMapping
-    public List<DisponibilidadResponse> listar(@RequestParam(required=false) Long docenteId) {
-        return disponibilidades.findAll().stream()
-            .filter(v -> docenteId == null || v.getDocente().getId().equals(docenteId))
-            .map(this::toResponse).toList();
+    public List<DisponibilidadResponse> listar(
+            @RequestParam(required = false) String ciclo,
+            @RequestParam(required = false) Long docenteId) {
+        return disponibilidadService.listar(ciclo, docenteId);
+    }
+
+    @GetMapping("/{id}")
+    public DisponibilidadResponse obtener(@PathVariable Long id) {
+        return disponibilidadService.obtener(id);
     }
 
     @PostMapping
-    public DisponibilidadResponse crear(@Valid @RequestBody DisponibilidadRequest r) {
-        if (!r.horaFin().isAfter(r.horaInicio())) throw new IllegalArgumentException("La hora fin debe ser posterior a la hora inicio");
-        Docente docente=docentes.findById(r.docenteId()).orElseThrow(() -> new RecursoNoEncontradoException("No existe el docente"));
-        Sede sede=sedes.findById(r.sedeId()).orElseThrow(() -> new RecursoNoEncontradoException("No existe la sede"));
-        DisponibilidadDocente v=new DisponibilidadDocente(null,docente,r.diaSemana(),r.horaInicio(),r.horaFin(),sede);
-        return toResponse(disponibilidades.save(v));
+    @Operation(summary = "Registrar disponibilidad", description = "Registra un horario disponible para un docente y ciclo.")
+    public ResponseEntity<DisponibilidadResponse> crear(@Valid @RequestBody DisponibilidadRequest request) {
+        DisponibilidadResponse disponibilidad = disponibilidadService.crear(request);
+        return ResponseEntity.created(URI.create("/api/v1/disponibilidades/" + disponibilidad.id()))
+                .body(disponibilidad);
+    }
+
+    @PutMapping("/{id}")
+    public DisponibilidadResponse actualizar(
+            @PathVariable Long id,
+            @Valid @RequestBody DisponibilidadRequest request) {
+        return disponibilidadService.actualizar(id, request);
     }
 
     @DeleteMapping("/{id}")
-    public void eliminar(@PathVariable Long id) {
-        DisponibilidadDocente v=disponibilidades.findById(id).orElseThrow(() -> new RecursoNoEncontradoException("No existe la disponibilidad"));
-        disponibilidades.delete(v);
-    }
-
-    private DisponibilidadResponse toResponse(DisponibilidadDocente v) {
-        return new DisponibilidadResponse(v.getId(),v.getDocente().getId(),v.getDocente().getNombreCompleto(),v.getDiaSemana(),v.getHoraInicio(),v.getHoraFin(),v.getSede().getId(),v.getSede().getNombre());
+    public ResponseEntity<Void> eliminar(@PathVariable Long id) {
+        disponibilidadService.eliminar(id);
+        return ResponseEntity.noContent().build();
     }
 }

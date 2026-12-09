@@ -3,7 +3,7 @@
 ## Stack
 
 - Frontend: angular 22
-- Backend: spring boot, java 25
+- Backend: Spring Boot 3.x, Java 17
 
 ## Historias de usuario
 
