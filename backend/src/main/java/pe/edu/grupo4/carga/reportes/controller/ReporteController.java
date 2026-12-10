@@ -21,19 +21,21 @@ public class ReporteController {
     private final ReporteService reporteService;
 
     @GetMapping("/carga-academica")
-    @Operation(summary = "Consultar distribución de carga por ciclo y sede")
+    @Operation(summary = "Consultar distribución de carga por ciclo, sede y docente")
     public ReporteCargaAcademicaResponse cargaAcademica(
             @RequestParam String ciclo,
-            @RequestParam(required = false) Long sedeId) {
-        return reporteService.obtenerCargaAcademica(ciclo, sedeId);
+            @RequestParam(required = false) Long sedeId,
+            @RequestParam(required = false) Long docenteId) {
+        return reporteService.obtenerCargaAcademica(ciclo, sedeId, docenteId);
     }
 
     @GetMapping(value = "/carga-academica/exportar", produces = "text/csv")
     @Operation(summary = "Exportar detalle de cargas activas a CSV")
     public ResponseEntity<byte[]> exportar(
             @RequestParam String ciclo,
-            @RequestParam(required = false) Long sedeId) {
-        byte[] content = reporteService.exportarCargaAcademicaCsv(ciclo, sedeId)
+            @RequestParam(required = false) Long sedeId,
+            @RequestParam(required = false) Long docenteId) {
+        byte[] content = reporteService.exportarCargaAcademicaCsv(ciclo, sedeId, docenteId)
                 .getBytes(java.nio.charset.StandardCharsets.UTF_8);
         String safeCycle = ciclo.replaceAll("[^A-Za-z0-9_-]", "_");
         return ResponseEntity.ok()

@@ -3,11 +3,11 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { CargaAcademicaComponent } from './features/carga-academica/carga-academica.component';
 import { CargaAcademicaService } from './core/services/carga-academica.service';
-import { Auditoria, CargaAcademica, Catalogos, Disponibilidad, HorarioDocente, ReemplazoContingencia, ReporteCargaAcademica, Silabo } from './core/models/carga-academica.model';
+import { Auditoria, CargaAcademica, Catalogos, Curso, Disponibilidad, Docente, HorarioDocente, ReemplazoContingencia, ReporteCargaAcademica, Sede, Silabo } from './core/models/carga-academica.model';
 import { LoadingService } from './core/services/loading.service';
 import { NotificationService } from './core/services/notification.service';
 
-type Modulo = 'inicio' | 'disponibilidad' | 'nueva' | 'consultar' | 'horario' | 'reportes' | 'reemplazos' | 'silabos' | 'historial';
+type Modulo = 'inicio' | 'catalogos' | 'disponibilidad' | 'nueva' | 'consultar' | 'horario' | 'reportes' | 'reemplazos' | 'silabos' | 'historial';
 
 @Component({
   selector: 'app-root',
@@ -42,6 +42,9 @@ type Modulo = 'inicio' | 'disponibilidad' | 'nueva' | 'consultar' | 'horario' | 
             <span class="nav-icon">⌂</span><span>Inicio</span>
           </button>
           <span class="nav-group">PROGRAMACIÓN</span>
+          <button type="button" class="nav-link" [class.active]="tab==='catalogos'" (click)="navigate('catalogos')">
+            <span class="nav-icon">▦</span><span>Catálogos</span>
+          </button>
           <button type="button" class="nav-link" [class.active]="tab==='disponibilidad'" (click)="navigate('disponibilidad')">
             <span class="nav-icon">◷</span><span>Disponibilidad</span>
           </button>
@@ -140,6 +143,56 @@ type Modulo = 'inicio' | 'disponibilidad' | 'nueva' | 'consultar' | 'horario' | 
             <div><p class="eyebrow">PORTAL ACADÉMICO · CICLO 2026-2</p><h1>{{pageTitle}}</h1><p class="page-description">{{pageDescription}}</p></div>
           </header>
 
+          <section *ngIf="tab==='catalogos'" class="card module-card">
+            <div class="module-intro"><h2>Administración de catálogos</h2><p>Gestiona las sedes, docentes y cursos que se utilizan al programar la carga académica.</p></div>
+            <div class="catalog-admin-grid">
+              <article class="card">
+                <h3>Sedes</h3>
+                <form class="form-grid" (ngSubmit)="guardarSede()">
+                  <label>Nombre<input name="sedeNombre" [(ngModel)]="sedeForm.nombre" required maxlength="140"></label>
+                  <label>Distrito<input name="sedeDistrito" [(ngModel)]="sedeForm.distrito" required maxlength="120"></label>
+                  <label>Dirección<input name="sedeDireccion" [(ngModel)]="sedeForm.direccion" required maxlength="180"></label>
+                  <div class="form-actions"><button type="submit">{{sedeEditandoId ? 'Guardar cambios' : 'Registrar sede'}}</button><button *ngIf="sedeEditandoId" type="button" class="secondary" (click)="limpiarSede()">Cancelar</button></div>
+                </form>
+                <div class="table-wrap"><table><thead><tr><th>Sede</th><th>Distrito</th><th>Dirección</th><th>Acciones</th></tr></thead>
+                  <tbody><tr *ngFor="let sede of sedes"><td>{{sede.nombre}}</td><td>{{sede.distrito}}</td><td>{{sede.direccion}}</td><td class="action-cell"><button type="button" class="secondary" (click)="editarSede(sede)">Editar</button><button type="button" class="danger" (click)="eliminarSede(sede)">Eliminar</button></td></tr>
+                    <tr *ngIf="!sedes.length"><td colspan="4" class="empty-state">No hay sedes registradas.</td></tr></tbody>
+                </table></div>
+              </article>
+              <article class="card">
+                <h3>Docentes</h3>
+                <form class="form-grid" (ngSubmit)="guardarDocente()">
+                  <label>Nombres<input name="docenteNombres" [(ngModel)]="docenteForm.nombres" required maxlength="120"></label>
+                  <label>Apellidos<input name="docenteApellidos" [(ngModel)]="docenteForm.apellidos" required maxlength="120"></label>
+                  <label>Correo<input name="docenteCorreo" type="email" [(ngModel)]="docenteForm.correo" required maxlength="180"></label>
+                  <label>Especialidad<input name="docenteEspecialidad" [(ngModel)]="docenteForm.especialidad" required maxlength="120"></label>
+                  <label>Máximo de horas por semana<input name="docenteHoras" type="number" min="1" [(ngModel)]="docenteForm.maxHorasSemanales" required></label>
+                  <label>Estado<select name="docenteEstado" [(ngModel)]="docenteForm.estado"><option value="ACTIVO">Activo</option><option value="INACTIVO">Inactivo</option></select></label>
+                  <label class="checkbox-label"><input name="docenteTiempoParcial" type="checkbox" [(ngModel)]="docenteForm.modalidadTiempoParcial"> Tiempo parcial</label>
+                  <div class="form-actions"><button type="submit">{{docenteEditandoId ? 'Guardar cambios' : 'Registrar docente'}}</button><button *ngIf="docenteEditandoId" type="button" class="secondary" (click)="limpiarDocente()">Cancelar</button></div>
+                </form>
+                <div class="table-wrap"><table><thead><tr><th>Docente</th><th>Correo</th><th>Especialidad</th><th>Tope</th><th>Estado</th><th>Acciones</th></tr></thead>
+                  <tbody><tr *ngFor="let docente of docentes"><td>{{docente.nombreCompleto}}</td><td>{{docente.correo}}</td><td>{{docente.especialidad}}</td><td>{{docente.maxHorasSemanales}} h</td><td>{{docente.estado}}</td><td class="action-cell"><button type="button" class="secondary" (click)="editarDocente(docente)">Editar</button><button type="button" class="danger" (click)="eliminarDocente(docente)">Eliminar</button></td></tr>
+                    <tr *ngIf="!docentes.length"><td colspan="6" class="empty-state">No hay docentes registrados.</td></tr></tbody>
+                </table></div>
+              </article>
+              <article class="card">
+                <h3>Cursos</h3>
+                <form class="form-grid" (ngSubmit)="guardarCurso()">
+                  <label>Código<input name="cursoCodigo" [(ngModel)]="cursoForm.codigo" required maxlength="30"></label>
+                  <label>Nombre<input name="cursoNombre" [(ngModel)]="cursoForm.nombre" required maxlength="180"></label>
+                  <label>Especialidad requerida<input name="cursoEspecialidad" [(ngModel)]="cursoForm.especialidadRequerida" required maxlength="120"></label>
+                  <label>Horas semanales<input name="cursoHoras" type="number" min="1" [(ngModel)]="cursoForm.horasSemanales" required></label>
+                  <div class="form-actions"><button type="submit">{{cursoEditandoId ? 'Guardar cambios' : 'Registrar curso'}}</button><button *ngIf="cursoEditandoId" type="button" class="secondary" (click)="limpiarCurso()">Cancelar</button></div>
+                </form>
+                <div class="table-wrap"><table><thead><tr><th>Código</th><th>Curso</th><th>Especialidad</th><th>Horas</th><th>Acciones</th></tr></thead>
+                  <tbody><tr *ngFor="let curso of cursos"><td>{{curso.codigo}}</td><td>{{curso.nombre}}</td><td>{{curso.especialidadRequerida}}</td><td>{{curso.horasSemanales}}</td><td class="action-cell"><button type="button" class="secondary" (click)="editarCurso(curso)">Editar</button><button type="button" class="danger" (click)="eliminarCurso(curso)">Eliminar</button></td></tr>
+                    <tr *ngIf="!cursos.length"><td colspan="5" class="empty-state">No hay cursos registrados.</td></tr></tbody>
+                </table></div>
+              </article>
+            </div>
+          </section>
+
           <section *ngIf="tab==='disponibilidad'" class="card module-card">
             <div class="module-intro">
               <h2>Disponibilidad docente</h2>
@@ -171,12 +224,12 @@ type Modulo = 'inicio' | 'disponibilidad' | 'nueva' | 'consultar' | 'horario' | 
               <label>Desde <input type="time" [(ngModel)]="disponibilidad.horaInicio"></label>
               <label>Hasta <input type="time" [(ngModel)]="disponibilidad.horaFin"></label>
             </div>
-            <div class="form-actions"><button type="button" (click)="guardarDisponibilidad()">Guardar disponibilidad</button></div>
+            <div class="form-actions"><button type="button" (click)="guardarDisponibilidad()">{{disponibilidadEditandoId ? 'Guardar cambios' : 'Guardar disponibilidad'}}</button><button *ngIf="disponibilidadEditandoId" type="button" class="secondary" (click)="limpiarDisponibilidad()">Cancelar</button></div>
             <div class="table-wrap">
               <table>
                 <thead><tr><th>Ciclo</th><th>Docente</th><th>Día</th><th>Sede</th><th>Horario disponible</th><th>Acción</th></tr></thead>
                 <tbody>
-                  <tr *ngFor="let v of disponibilidades"><td>{{v.cicloAcademico}}</td><td>{{v.docente}}</td><td>{{diaLabel(v.diaSemana)}}</td><td>{{v.sede}}</td><td>{{v.horaInicio}}–{{v.horaFin}}</td><td><button class="danger" (click)="eliminarDisponibilidad(v)">Eliminar</button></td></tr>
+                  <tr *ngFor="let v of disponibilidades"><td>{{v.cicloAcademico}}</td><td>{{v.docente}}</td><td>{{diaLabel(v.diaSemana)}}</td><td>{{v.sede}}</td><td>{{v.horaInicio}}–{{v.horaFin}}</td><td class="action-cell"><button type="button" class="secondary" (click)="editarDisponibilidad(v)">Editar</button><button type="button" class="danger" (click)="eliminarDisponibilidad(v)">Eliminar</button></td></tr>
                   <tr *ngIf="!disponibilidades.length"><td colspan="6" class="empty-state">No hay horarios de disponibilidad registrados para este filtro.</td></tr>
                 </tbody>
               </table>
@@ -239,6 +292,15 @@ type Modulo = 'inicio' | 'disponibilidad' | 'nueva' | 'consultar' | 'horario' | 
               <h2>Revisión y aprobación de sílabos</h2>
               <p>Revisa los sílabos presentados por los docentes, deja observaciones cuando requieran cambios y aprueba los documentos conformes.</p>
             </div>
+            <form class="form-grid card" (ngSubmit)="guardarSilabo()">
+              <h3>Registrar entrega de sílabo</h3>
+              <label>Ciclo académico<select name="silaboCiclo" [(ngModel)]="silaboNuevo.cicloAcademico" (ngModelChange)="cargarSilabos()"><option *ngFor="let c of catalogos?.ciclos" [value]="c.id">{{c.nombre}}</option></select></label>
+              <label>Curso<select name="silaboCurso" [(ngModel)]="silaboNuevo.cursoId" required><option [ngValue]="null">Selecciona un curso</option><option *ngFor="let c of catalogos?.cursos" [ngValue]="c.id">{{c.nombre}}</option></select></label>
+              <label>Docente<select name="silaboDocente" [(ngModel)]="silaboNuevo.docenteId" required><option [ngValue]="null">Selecciona un docente</option><option *ngFor="let d of catalogos?.docentes" [ngValue]="d.id">{{d.nombre}}</option></select></label>
+              <label>Versión<input name="silaboVersion" [(ngModel)]="silaboNuevo.version" required maxlength="40"></label>
+              <label>Enlace al documento<input name="silaboUrl" type="url" [(ngModel)]="silaboNuevo.urlDocumento"></label>
+              <div class="form-actions"><button type="submit">Registrar sílabo</button></div>
+            </form>
             <div class="toolbar">
               <label class="search-field">Buscar por curso o docente<input [(ngModel)]="busquedaSilabo" placeholder="Escribe un nombre"></label>
               <div class="filter-pills" aria-label="Filtrar sílabos por estado">
@@ -303,6 +365,12 @@ type Modulo = 'inicio' | 'disponibilidad' | 'nueva' | 'consultar' | 'horario' | 
                   <option *ngFor="let s of catalogos?.sedes" [ngValue]="s.id">{{s.nombre}}</option>
                 </select>
               </label>
+              <label>Docente
+                <select [(ngModel)]="docenteReporteId">
+                  <option [ngValue]="null">Todos los docentes</option>
+                  <option *ngFor="let d of catalogos?.docentes" [ngValue]="d.id">{{d.nombre}}</option>
+                </select>
+              </label>
               <div class="form-actions"><button type="button" (click)="cargarReporte()">Actualizar reporte</button><button type="button" class="secondary" [disabled]="!reporte" (click)="descargarReporte()">Exportar CSV</button></div>
             </div>
             <div *ngIf="reporte as r">
@@ -346,6 +414,9 @@ export class AppComponent implements OnInit {
   protected readonly notifications = inject(NotificationService);
   tab: Modulo = 'inicio';
   catalogos?: Catalogos;
+  sedes: Sede[] = [];
+  docentes: Docente[] = [];
+  cursos: Curso[] = [];
   cargas: CargaAcademica[] = [];
   disponibilidades: Disponibilidad[] = [];
   reemplazos: ReemplazoContingencia[] = [];
@@ -357,6 +428,21 @@ export class AppComponent implements OnInit {
   cicloHorario = '2026-2';
   docenteHorarioId: number | null = null;
   sedeReporteId: number | null = null;
+  docenteReporteId: number | null = null;
+  disponibilidadEditandoId?: number;
+  sedeEditandoId?: number;
+  docenteEditandoId?: number;
+  cursoEditandoId?: number;
+  sedeForm = { nombre: '', distrito: '', direccion: '' };
+  docenteForm = {
+    nombres: '', apellidos: '', correo: '', especialidad: '',
+    modalidadTiempoParcial: true, maxHorasSemanales: 20, estado: 'ACTIVO' as Docente['estado']
+  };
+  cursoForm = { codigo: '', nombre: '', especialidadRequerida: '', horasSemanales: 4 };
+  silaboNuevo = {
+    cicloAcademico: '2026-2', cursoId: null as number | null,
+    docenteId: null as number | null, version: 'v1', urlDocumento: ''
+  };
   filtroAuditoria = '';
   dias = [
     { value: 'MONDAY', label: 'Lunes' }, { value: 'TUESDAY', label: 'Martes' },
@@ -372,6 +458,7 @@ export class AppComponent implements OnInit {
   get pageTitle(): string {
     const titles: Record<Modulo, string> = {
       inicio: 'Inicio',
+      catalogos: 'Catálogos académicos',
       disponibilidad: 'Disponibilidad docente',
       nueva: 'Nueva asignación de carga',
       consultar: 'Consulta de cargas académicas',
@@ -387,6 +474,7 @@ export class AppComponent implements OnInit {
   get pageDescription(): string {
     const descriptions: Record<Modulo, string> = {
       inicio: 'Resumen y accesos rápidos para el periodo académico vigente.',
+      catalogos: 'Mantén actualizados los docentes, cursos y sedes que participan en la programación.',
       disponibilidad: 'Configura los horarios en que cada docente puede dictar clases.',
       nueva: 'Programa cursos con docentes disponibles y especialidades compatibles.',
       consultar: 'Busca, revisa y actualiza las cargas académicas registradas.',
@@ -426,11 +514,142 @@ export class AppComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    this.api.catalogos().subscribe({ next: x => this.catalogos = x, error: e => this.notifications.showError(e.message) });
+    this.cargarCatalogosAdministracion();
     this.api.list().subscribe({ next: x => this.cargas = x, error: e => this.notifications.showError(e.message) });
     this.cargarDisponibilidad();
     this.cargarReemplazos();
     this.cargarSilabos();
+  }
+
+  cargarCatalogosAdministracion(): void {
+    this.api.catalogos().subscribe({
+      next: catalogos => this.catalogos = catalogos,
+      error: error => this.notifications.showError(error.message)
+    });
+    this.api.sedes().subscribe({
+      next: sedes => this.sedes = sedes,
+      error: error => this.notifications.showError(error.message)
+    });
+    this.api.docentes().subscribe({
+      next: docentes => this.docentes = docentes,
+      error: error => this.notifications.showError(error.message)
+    });
+    this.api.cursos().subscribe({
+      next: cursos => this.cursos = cursos,
+      error: error => this.notifications.showError(error.message)
+    });
+  }
+
+  guardarSede(): void {
+    this.api.guardarSede(this.sedeForm, this.sedeEditandoId).subscribe({
+      next: () => {
+        this.notifications.showSuccess('Sede guardada.');
+        this.limpiarSede();
+        this.cargarCatalogosAdministracion();
+      },
+      error: error => this.notifications.showError(error.message)
+    });
+  }
+
+  editarSede(sede: Sede): void {
+    this.sedeEditandoId = sede.id;
+    this.sedeForm = { nombre: sede.nombre, distrito: sede.distrito, direccion: sede.direccion };
+  }
+
+  eliminarSede(sede: Sede): void {
+    if (!confirm(`¿Eliminar la sede ${sede.nombre}?`)) return;
+    this.api.eliminarSede(sede.id).subscribe({
+      next: () => {
+        this.notifications.showSuccess('Sede eliminada.');
+        this.cargarCatalogosAdministracion();
+      },
+      error: error => this.notifications.showError(error.message)
+    });
+  }
+
+  limpiarSede(): void {
+    this.sedeEditandoId = undefined;
+    this.sedeForm = { nombre: '', distrito: '', direccion: '' };
+  }
+
+  guardarDocente(): void {
+    this.api.guardarDocente(this.docenteForm, this.docenteEditandoId).subscribe({
+      next: () => {
+        this.notifications.showSuccess('Docente guardado.');
+        this.limpiarDocente();
+        this.cargarCatalogosAdministracion();
+      },
+      error: error => this.notifications.showError(error.message)
+    });
+  }
+
+  editarDocente(docente: Docente): void {
+    this.docenteEditandoId = docente.id;
+    this.docenteForm = {
+      nombres: docente.nombres,
+      apellidos: docente.apellidos,
+      correo: docente.correo,
+      especialidad: docente.especialidad,
+      modalidadTiempoParcial: docente.modalidadTiempoParcial,
+      maxHorasSemanales: docente.maxHorasSemanales,
+      estado: docente.estado
+    };
+  }
+
+  eliminarDocente(docente: Docente): void {
+    if (!confirm(`¿Eliminar al docente ${docente.nombreCompleto}?`)) return;
+    this.api.eliminarDocente(docente.id).subscribe({
+      next: () => {
+        this.notifications.showSuccess('Docente eliminado.');
+        this.cargarCatalogosAdministracion();
+      },
+      error: error => this.notifications.showError(error.message)
+    });
+  }
+
+  limpiarDocente(): void {
+    this.docenteEditandoId = undefined;
+    this.docenteForm = {
+      nombres: '', apellidos: '', correo: '', especialidad: '',
+      modalidadTiempoParcial: true, maxHorasSemanales: 20, estado: 'ACTIVO'
+    };
+  }
+
+  guardarCurso(): void {
+    this.api.guardarCurso(this.cursoForm, this.cursoEditandoId).subscribe({
+      next: () => {
+        this.notifications.showSuccess('Curso guardado.');
+        this.limpiarCurso();
+        this.cargarCatalogosAdministracion();
+      },
+      error: error => this.notifications.showError(error.message)
+    });
+  }
+
+  editarCurso(curso: Curso): void {
+    this.cursoEditandoId = curso.id;
+    this.cursoForm = {
+      codigo: curso.codigo,
+      nombre: curso.nombre,
+      especialidadRequerida: curso.especialidadRequerida,
+      horasSemanales: curso.horasSemanales
+    };
+  }
+
+  eliminarCurso(curso: Curso): void {
+    if (!confirm(`¿Eliminar el curso ${curso.nombre}?`)) return;
+    this.api.eliminarCurso(curso.id).subscribe({
+      next: () => {
+        this.notifications.showSuccess('Curso eliminado.');
+        this.cargarCatalogosAdministracion();
+      },
+      error: error => this.notifications.showError(error.message)
+    });
+  }
+
+  limpiarCurso(): void {
+    this.cursoEditandoId = undefined;
+    this.cursoForm = { codigo: '', nombre: '', especialidadRequerida: '', horasSemanales: 4 };
   }
 
   navigate(tab: Modulo): void {
@@ -463,15 +682,48 @@ export class AppComponent implements OnInit {
       horaInicio: this.disponibilidad.horaInicio,
       horaFin: this.disponibilidad.horaFin,
       sedeId: this.disponibilidad.sedeId
-    }).subscribe({
-      next: () => { this.notifications.showSuccess('Disponibilidad guardada.'); this.cargarDisponibilidad(); },
+    }, this.disponibilidadEditandoId).subscribe({
+      next: () => {
+        this.notifications.showSuccess('Disponibilidad guardada.');
+        this.limpiarDisponibilidad();
+        this.cargarDisponibilidad();
+      },
       error: e => this.notifications.showError(e.message)
     });
   }
 
+  editarDisponibilidad(value: Disponibilidad): void {
+    this.disponibilidadEditandoId = value.id;
+    this.disponibilidad = {
+      cicloAcademico: value.cicloAcademico,
+      docenteId: value.docenteId,
+      diaSemana: value.diaSemana,
+      horaInicio: value.horaInicio.slice(0, 5),
+      horaFin: value.horaFin.slice(0, 5),
+      sedeId: value.sedeId
+    };
+  }
+
+  limpiarDisponibilidad(): void {
+    const cicloAcademico = this.disponibilidad.cicloAcademico;
+    this.disponibilidadEditandoId = undefined;
+    this.disponibilidad = {
+      cicloAcademico,
+      docenteId: null,
+      diaSemana: 'MONDAY',
+      horaInicio: '08:00',
+      horaFin: '10:00',
+      sedeId: null
+    };
+  }
+
   eliminarDisponibilidad(v: Disponibilidad): void {
     this.api.eliminarDisponibilidad(v.id).subscribe({
-      next: () => { this.notifications.showSuccess('Disponibilidad eliminada.'); this.cargarDisponibilidad(); },
+      next: () => {
+        if (this.disponibilidadEditandoId === v.id) this.limpiarDisponibilidad();
+        this.notifications.showSuccess('Disponibilidad eliminada.');
+        this.cargarDisponibilidad();
+      },
       error: e => this.notifications.showError(e.message)
     });
   }
@@ -525,14 +777,22 @@ export class AppComponent implements OnInit {
   }
 
   cargarReporte(): void {
-    this.api.reporte(this.cicloReporte, this.sedeReporteId || undefined).subscribe({
+    this.api.reporte(
+      this.cicloReporte,
+      this.sedeReporteId || undefined,
+      this.docenteReporteId || undefined
+    ).subscribe({
       next: reporte => this.reporte = reporte,
       error: error => this.notifications.showError(error.message)
     });
   }
 
   descargarReporte(): void {
-    this.api.exportarReporte(this.cicloReporte, this.sedeReporteId || undefined).subscribe({
+    this.api.exportarReporte(
+      this.cicloReporte,
+      this.sedeReporteId || undefined,
+      this.docenteReporteId || undefined
+    ).subscribe({
       next: file => {
         const url = URL.createObjectURL(file);
         const link = document.createElement('a');
@@ -557,9 +817,36 @@ export class AppComponent implements OnInit {
   }
 
   cargarSilabos(): void {
-    this.api.silabos(this.cicloActual, this.filtroSilabo || undefined).subscribe({
+    this.api.silabos(this.silaboNuevo.cicloAcademico, this.filtroSilabo || undefined).subscribe({
       next: x => this.silabos = x,
       error: e => this.notifications.showError(e.message)
+    });
+  }
+
+  guardarSilabo(): void {
+    if (!this.silaboNuevo.cursoId || !this.silaboNuevo.docenteId || !this.silaboNuevo.version.trim()) {
+      this.notifications.showError('Selecciona el curso y docente e indica la versión del sílabo.');
+      return;
+    }
+    this.api.guardarSilabo({
+      cicloAcademico: this.silaboNuevo.cicloAcademico,
+      cursoId: this.silaboNuevo.cursoId,
+      docenteId: this.silaboNuevo.docenteId,
+      version: this.silaboNuevo.version.trim(),
+      urlDocumento: this.silaboNuevo.urlDocumento.trim() || undefined
+    }).subscribe({
+      next: () => {
+        this.notifications.showSuccess('Sílabo registrado para revisión.');
+        this.silaboNuevo = {
+          cicloAcademico: this.silaboNuevo.cicloAcademico,
+          cursoId: null,
+          docenteId: null,
+          version: 'v1',
+          urlDocumento: ''
+        };
+        this.cargarSilabos();
+      },
+      error: error => this.notifications.showError(error.message)
     });
   }
 
@@ -602,5 +889,4 @@ export class AppComponent implements OnInit {
     return labels[estado];
   }
 
-  private readonly cicloActual = '2026-2';
 }

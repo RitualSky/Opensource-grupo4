@@ -1,5 +1,11 @@
 export interface CatalogOption { id:number|string; nombre:string; especialidad?:string; especialidadRequerida?:string }
 export interface Catalogos { docentes:CatalogOption[]; cursos:CatalogOption[]; sedes:CatalogOption[]; ciclos:CatalogOption[] }
+export interface Sede { id:number; nombre:string; distrito:string; direccion:string }
+export interface Docente { id:number; nombres:string; apellidos:string; nombreCompleto:string; correo:string; especialidad:string; modalidadTiempoParcial:boolean; maxHorasSemanales:number; estado:'ACTIVO'|'INACTIVO' }
+export interface Curso { id:number; codigo:string; nombre:string; especialidadRequerida:string; horasSemanales:number }
+export interface SedeRequest { nombre:string; distrito:string; direccion:string }
+export interface DocenteRequest { nombres:string; apellidos:string; correo:string; especialidad:string; modalidadTiempoParcial:boolean; maxHorasSemanales:number; estado:'ACTIVO'|'INACTIVO' }
+export interface CursoRequest { codigo:string; nombre:string; especialidadRequerida:string; horasSemanales:number }
 export interface CargaAcademica { id:number; cicloAcademico:string; docenteId:number; docente:string; cursoId:number; curso:string; seccion:string; sedeId:number; sede:string; diaSemana:string; horaInicio:string; horaFin:string; estado:'ACTIVA'|'ANULADA'; horasAcumuladas:number }
 export interface CargaAcademicaRequest { cicloAcademico:string; docenteId:number; cursoId:number; seccion:string; sedeId:number; diaSemana:string; horaInicio:string; horaFin:string }
 export interface Disponibilidad { id:number; cicloAcademico:string; docenteId:number; docente:string; diaSemana:string; horaInicio:string; horaFin:string; sedeId:number; sede:string }
