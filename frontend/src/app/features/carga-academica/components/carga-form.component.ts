@@ -12,7 +12,7 @@ import { NotificationService } from '../../../core/services/notification.service
     <div class="section-heading">
       <div>
         <p class="eyebrow">{{editando?'EDICIÓN':'PROGRAMACIÓN DOCENTE'}}</p>
-        <h2>{{editando?'Editar carga académica':'Nueva asignación'}}</h2>
+        <h2 *ngIf="editando">Editar carga académica</h2>
         <p class="section-description">Selecciona un curso y un docente con especialidades compatibles. El horario debe coincidir con la disponibilidad registrada.</p>
       </div>
     </div>
@@ -29,7 +29,7 @@ import { NotificationService } from '../../../core/services/notification.service
       </div>
       <p *ngIf="especialidadIncompatible" class="inline-warning" role="alert">Este curso requiere {{cursoSeleccionado?.especialidadRequerida}}, pero el docente tiene {{docenteSeleccionado?.especialidad}}. Cambia una de las selecciones.</p>
       <p *ngIf="horarioInvalido" class="inline-warning" role="alert">La hora de término debe ser posterior a la hora de inicio.</p>
-      <div class="form-actions"><button type="submit" [disabled]="especialidadIncompatible||horarioInvalido">{{editando?'Guardar cambios':'Registrar asignación'}}</button><button type="button" class="secondary" *ngIf="editando" (click)="cancelar.emit()">Cancelar</button></div>
+      <div class="form-actions"><button type="submit" [disabled]="especialidadIncompatible||horarioInvalido">{{editando?'Guardar cambios':'Registrar asignación'}}</button><button type="button" class="secondary" *ngIf="editando||mostrarCancelar" (click)="cancelar.emit()">Cancelar</button></div>
     </form>
   </section>`
 })
@@ -38,13 +38,15 @@ export class CargaFormComponent implements OnChanges {
   private notifications=inject(NotificationService);
   @Input() catalogos?:Catalogos;
   @Input() editando?:CargaAcademica;
+  @Input() resetToken = 0;
+  @Input() mostrarCancelar = false;
   @Output() guardar=new EventEmitter<CargaAcademicaRequest>();
   @Output() cancelar=new EventEmitter<void>();
   dias=['MONDAY','TUESDAY','WEDNESDAY','THURSDAY','FRIDAY','SATURDAY','SUNDAY'];
   form=this.fb.group({cicloAcademico:['2026-2',Validators.required],docenteId:[null as number|null,Validators.required],cursoId:[null as number|null,Validators.required],seccion:['A',Validators.required],sedeId:[null as number|null,Validators.required],diaSemana:['MONDAY',Validators.required],horaInicio:['18:00',Validators.required],horaFin:['20:00',Validators.required]});
 
   ngOnChanges(changes:SimpleChanges):void {
-    if(changes['editando']){
+    if(changes['editando'] || changes['resetToken']){
       if(this.editando)this.form.patchValue(this.editando);
       else this.form.reset({cicloAcademico:'2026-2',docenteId:null,cursoId:null,seccion:'A',sedeId:null,diaSemana:'MONDAY',horaInicio:'18:00',horaFin:'20:00'});
     }

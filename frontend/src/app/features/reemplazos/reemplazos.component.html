@@ -1,0 +1,48 @@
+<ng-container *ngIf="estado$ | async as estado">
+  <p *ngIf="estado.tipo==='cargando'" class="empty-state" role="status">Cargando reemplazos...</p>
+  <p *ngIf="estado.tipo==='error'" class="error-banner" role="alert">{{estado.mensaje}}</p>
+
+  <section *ngIf="estado.tipo==='exito'" class="card module-card">
+    <div class="module-intro">
+      <h2>Registrar reemplazo docente</h2>
+      <p>Selecciona una clase afectada, indica la fecha y el motivo de ausencia y asigna un reemplazante con la especialidad requerida.</p>
+    </div>
+    <div class="form-grid">
+      <label>Clase afectada
+        <select [(ngModel)]="reemplazo.cargaId">
+          <option [ngValue]="null">Selecciona una carga activa</option>
+          <option *ngFor="let c of estado.datos.cargas" [ngValue]="c.id">{{diaLabel(c.diaSemana)}} {{c.horaInicio}} · {{c.curso}} · {{c.docente}}</option>
+        </select>
+      </label>
+      <label>Docente reemplazante
+        <select [(ngModel)]="reemplazo.docenteReemplazoId">
+          <option [ngValue]="null">Selecciona un reemplazante</option>
+          <option *ngFor="let d of docentesReemplazo(estado.datos.cargas, estado.datos.catalogos)" [ngValue]="d.id">{{d.nombre}} · {{d.especialidad}}</option>
+        </select>
+      </label>
+      <label>Fecha de ausencia <input type="date" [(ngModel)]="reemplazo.fecha"></label>
+      <label>Motivo
+        <select [(ngModel)]="reemplazo.motivo">
+          <option value="">Selecciona un motivo</option>
+          <option>Licencia médica</option><option>Viaje académico</option><option>Permiso personal</option><option>Otro</option>
+        </select>
+      </label>
+    </div>
+    <p *ngIf="reemplazo.cargaId && !docentesReemplazo(estado.datos.cargas, estado.datos.catalogos).length" class="inline-warning">No hay docentes elegibles con la especialidad requerida para esta carga.</p>
+    <div class="form-actions"><button type="button" [disabled]="!docentesReemplazo(estado.datos.cargas, estado.datos.catalogos).length" (click)="guardarReemplazo()">Registrar reemplazo</button></div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Clase</th><th>Docente titular</th><th>Reemplazante</th><th>Fecha</th><th>Motivo</th><th>Estado</th><th>Acción</th></tr></thead>
+        <tbody>
+          <tr *ngFor="let r of estado.datos.reemplazos">
+            <td>{{r.carga?.curso?.nombre}}</td><td>{{r.docenteOriginal?.nombres}} {{r.docenteOriginal?.apellidos}}</td>
+            <td>{{r.docenteReemplazo?.nombres}} {{r.docenteReemplazo?.apellidos}}</td><td>{{r.fecha}}</td><td>{{r.motivo}}</td>
+            <td><span class="badge">{{estadoReemplazo(r.estado)}}</span></td>
+            <td><button *ngIf="r.estado==='REGISTRADO'" (click)="confirmarReemplazo(r)">Confirmar</button></td>
+          </tr>
+          <tr *ngIf="!estado.datos.reemplazos.length"><td colspan="7" class="empty-state">Aún no se han registrado reemplazos.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</ng-container>

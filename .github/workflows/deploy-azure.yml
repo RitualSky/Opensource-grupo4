@@ -1,0 +1,73 @@
+name: SonarCloud quality gate
+
+on:
+  pull_request:
+    branches: [master]
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+jobs:
+  quality-gate:
+    name: Tests and SonarCloud quality gate
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci --ignore-scripts
+
+      - name: Test frontend with coverage
+        working-directory: frontend
+        run: npm test -- --watch=false --code-coverage
+
+      - name: Normalize frontend LCOV paths
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const reportPath = 'frontend/coverage/lcov.info';
+          const report = fs.readFileSync(reportPath, 'utf8').replace(/^SF:(.*)$/gm, (_, source) => {
+            const normalized = source.replace(/\\/g, '/').replace(/^\.\//, '');
+            if (normalized.startsWith('frontend/')) {
+              return `SF:${normalized}`;
+            }
+            const frontendIndex = normalized.lastIndexOf('/frontend/');
+            if (frontendIndex >= 0) {
+              return `SF:${normalized.slice(frontendIndex + 1)}`;
+            }
+            return `SF:frontend/${normalized.replace(/^\/+/, '')}`;
+          });
+          fs.writeFileSync(reportPath, report);
+          NODE
+
+      - name: Build backend and generate JaCoCo report
+        run: mvn -B -f backend/pom.xml clean verify
+
+      - name: Run SonarCloud analysis and wait for quality gate
+        uses: SonarSource/sonarqube-scan-action@fd88b7d7ccbaefd23d8f36f73b59db7a3d246602
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SONAR_HOST_URL: https://sonarcloud.io
+        with:
+          args: >
+            -Dsonar.projectKey=${{ vars.SONAR_PROJECT_KEY }}
+            -Dsonar.organization=${{ vars.SONAR_ORGANIZATION }}
+            -Dsonar.qualitygate.wait=true

@@ -5,6 +5,11 @@ spring:
     default: dev
   jpa:
     open-in-view: false
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: https://login.microsoftonline.com/${app.entra.tenant-id}/v2.0
 
 server:
   port: 8080
@@ -12,6 +17,12 @@ server:
     include-message: never
 
 app:
+  entra:
+    tenant-id: ${ENTRA_TENANT_ID:c80093b0-33d2-460d-bb11-7ce775fd3199}
+    api-audience: ${ENTRA_API_AUDIENCE:59385a6b-54e6-4a8e-95ca-fb6ac125c9c3}
+    api-scope: ${ENTRA_API_SCOPE:access_as_user}
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:4200,http://127.0.0.1:4200,http://localhost:4210,http://127.0.0.1:4210}
   carga:
     maximo-horas-semanales: 20
     minutos-traslado: 60
@@ -22,7 +33,7 @@ spring:
     activate:
       on-profile: dev
   datasource:
-    url: jdbc:h2:mem:carga_academica;MODE=PostgreSQL;DB_CLOSE_DELAY=-1
+    url: jdbc:h2:file:./data/carga_academica;MODE=PostgreSQL
     driver-class-name: org.h2.Driver
     username: sa
     password:

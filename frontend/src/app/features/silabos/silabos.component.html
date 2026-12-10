@@ -1,0 +1,37 @@
+<section class="card module-card">
+  <div class="module-intro">
+    <p>Revisa los sílabos presentados por los docentes, deja observaciones cuando requieran cambios y aprueba los documentos conformes.</p>
+  </div>
+  <div class="toolbar">
+    <label class="search-field">Buscar por curso o docente<input [(ngModel)]="busqueda" placeholder="Escribe un nombre"></label>
+    <div class="filter-pills" aria-label="Filtrar sílabos por estado">
+      <button [class.active]="filtro===''" (click)="setFiltro('')">Todos</button>
+      <button [class.active]="filtro==='PENDIENTE'" (click)="setFiltro('PENDIENTE')">Pendientes</button>
+      <button [class.active]="filtro==='OBSERVADO'" (click)="setFiltro('OBSERVADO')">Observados</button>
+      <button [class.active]="filtro==='APROBADO'" (click)="setFiltro('APROBADO')">Aprobados</button>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Curso</th><th>Docente</th><th>Versión</th><th>Estado</th><th>Observaciones</th><th>Acciones</th></tr></thead>
+      <tbody>
+        <ng-container *ngIf="estado$ | async as estado">
+          <tr *ngIf="estado.tipo==='cargando'"><td colspan="6" class="empty-state">Cargando sílabos...</td></tr>
+          <tr *ngIf="estado.tipo==='error'"><td colspan="6" class="error-banner" role="alert">{{estado.mensaje}}</td></tr>
+          <ng-container *ngIf="estado.tipo==='exito'">
+            <tr *ngFor="let s of filtrarSilabos(estado.datos.silabos)">
+              <td>{{s.curso?.nombre}}</td><td>{{s.docente?.nombres}} {{s.docente?.apellidos}}</td><td>{{s.version}}</td>
+              <td><span class="badge" [class.aprobado]="s.estadoAprobacion==='APROBADO'">{{estadoSilabo(s.estadoAprobacion)}}</span></td>
+              <td>{{s.observaciones||'—'}}</td>
+              <td class="action-cell">
+                <ng-container *ngIf="s.estadoAprobacion!=='APROBADO'"><button class="secondary" (click)="observarSilabo(s)">Observar</button><button (click)="aprobarSilabo(s)">Aprobar</button></ng-container>
+                <a *ngIf="s.urlDocumento" [href]="s.urlDocumento" target="_blank" rel="noopener noreferrer">Ver documento</a>
+              </td>
+            </tr>
+            <tr *ngIf="!filtrarSilabos(estado.datos.silabos).length"><td colspan="6" class="empty-state">No hay sílabos que coincidan con el filtro seleccionado.</td></tr>
+          </ng-container>
+        </ng-container>
+      </tbody>
+    </table>
+  </div>
+</section>
