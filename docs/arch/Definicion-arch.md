@@ -1,88 +1,88 @@
-# Definición de arquitectura
+# Arquitectura del sistema
 
-## Propósito y alcance
+## Alcance implementado
 
-El sistema sigue una arquitectura cliente-servidor desacoplada. El frontend
-presenta la interfaz y consume las operaciones del backend; el backend expone
-una API REST, aplica las reglas de negocio y persiste los datos.
+El sistema implementa una interfaz Angular y una API REST Spring Boot para
+administrar catálogos, disponibilidad, cargas académicas, reemplazos, sílabos,
+reportes, horarios e historial de auditoría. La API es la fuente de verdad para
+las reglas del dominio; la interfaz agrega validaciones de experiencia de uso.
 
-El diagrama representa la separación lógica entre componentes. Actualmente, la
-funcionalidad implementada se centra en la gestión de cargas académicas y sus
-catálogos. Las historias de usuario de disponibilidad, reemplazos y sílabos
-describen el alcance de referencia del sistema, no necesariamente
-funcionalidades ya disponibles.
+## C4 - Contexto
 
-![Diagrama de arquitectura cliente-servidor](./diagrama-arch.png)
+```mermaid
+flowchart LR
+    Coordinacion["Coordinación académica"]
+    Sistema["Sistema de Gestión de Carga Académica y Sílabos"]
 
-## Componentes
+    Coordinacion -->|"programa, consulta y supervisa"| Sistema
+```
 
-| Componente | Tecnología | Responsabilidad |
+La aplicación no se integra con proveedores externos ni incluye autenticación
+en el alcance actual. El perfil docente se consulta mediante el identificador
+recibido por la API.
+
+## C4 - Contenedores
+
+```mermaid
+flowchart LR
+    Coordinacion["Coordinación académica"]
+    Navegador["Navegador web"]
+    Angular["Aplicación web Angular 22"]
+    Api["API REST Spring Boot 3.5 y Java 17"]
+    BaseDatos[("H2 dev o PostgreSQL prod")]
+
+    Coordinacion -->|"interactúa"| Navegador
+    Navegador -->|"sirve la aplicación"| Angular
+    Angular -->|"HTTP y JSON"| Api
+    Api -->|"Spring Data JPA"| BaseDatos
+```
+
+## C4 - Componentes y organización
+
+El diagrama de componentes, su inventario y los flujos entre capas se
+mantienen en el
+[diagrama de arquitectura](../../.github/modernize/assessment/engines/facts/architecture-diagram.md).
+En el backend, los controladores REST traducen HTTP a DTOs, los servicios
+implementan reglas de negocio, los repositorios consultan entidades JPA y
+`GlobalExceptionHandler` devuelve errores JSON uniformes. En Angular,
+`AppComponent` organiza los módulos principales y `CargaAcademicaComponent`
+coordina el formulario y la consulta de cargas.
+
+## Capas del backend
+
+| Capa | Paquetes principales | Responsabilidad |
 |---|---|---|
-| Interfaz web | Angular 22 | Presenta las vistas de carga académica y gestiona la interacción del usuario. |
-| Servicios del frontend | Angular `HttpClient` | Consume la API; el interceptor común gestiona errores HTTP. |
-| API REST | Spring Boot | Recibe las solicitudes HTTP y expone recursos bajo `/api/v1`. |
-| Servicios de dominio | Spring | Ejecuta las operaciones y valida las reglas de negocio. |
-| Persistencia | Spring Data JPA | Consulta y guarda entidades en la base de datos. |
-| Base de datos | H2 o PostgreSQL | H2 se usa en desarrollo; PostgreSQL, en el perfil de producción. |
+| Presentación REST | `base.controller`, `carga.controller`, `carga.reportes.controller`, `carga.auditoria.controller` | Define endpoints `/api/v1` y valida DTOs de entrada. |
+| Servicios de dominio | `base.service`, `carga.service`, `carga.reportes.service`, `carga.auditoria.service` | Aplica reglas de carga, disponibilidad, reportes, sílabos, reemplazos y auditoría. |
+| Persistencia | `base.repository`, `carga.repository`, `base.entity`, `carga.entity` | Consulta y persiste el modelo relacional mediante Spring Data JPA. |
+| Transversal | `shared.config`, `shared.exception` | Configura CORS y maneja errores de forma uniforme. |
 
-## Flujo de una solicitud
+## Flujos relevantes
 
-1. El usuario realiza una acción en la interfaz Angular.
-2. El frontend envía una solicitud HTTP al endpoint correspondiente y, cuando
-   aplica, serializa los datos como JSON.
-3. El controlador REST valida la entrada y delega la operación al servicio.
-4. El servicio aplica las reglas del dominio y utiliza los repositorios para
-   consultar o persistir información.
-5. El backend devuelve el resultado como JSON o una respuesta de error
-   controlada; el frontend actualiza la vista.
+1. La interfaz envía DTOs JSON a los controladores REST.
+2. Los controladores delegan al servicio correspondiente; las validaciones de
+   negocio no se consideran satisfechas por las validaciones visuales.
+3. Los servicios consultan catálogos y cargas mediante repositorios, aplican
+   las reglas y devuelven DTOs.
+4. La disponibilidad se filtra por ciclo académico; los reportes aceptan ciclo,
+   sede y docente; las cargas activas alimentan horario, reportes y exportación.
+5. El manejador global devuelve errores con `timestamp`, `status`, `error`,
+   `mensaje` y `path`. El cliente acepta además el alias `message`.
 
-## Organización del backend
+## Datos y configuración
 
-El backend separa responsabilidades en los siguientes paquetes:
+El perfil `dev` usa H2 en memoria, `schema.sql` y `data.sql`. El perfil `prod`
+usa PostgreSQL configurado por `DB_URL`, `DB_USERNAME` y `DB_PASSWORD`, y
+valida un esquema preparado previamente. Los datos de auditoría se guardan en
+la tabla `AUDITORIA`; `tipo_entidad` y `entidad_id` forman una referencia
+polimórfica sin clave foránea.
 
-| Paquete | Responsabilidad |
-|---|---|
-| `carga.controller` | Define los endpoints REST para listar, consultar, crear, actualizar y anular cargas. |
-| `carga.dto` | Define los datos de entrada y salida de la API. |
-| `carga.service` | Implementa las operaciones y las reglas de negocio. |
-| `carga.repository` | Accede a las entidades de carga mediante Spring Data JPA. |
-| `carga.entity` | Representa las entidades persistidas del dominio de cargas. |
-| `carga.mapper` | Convierte entre entidades y DTO. |
-| `shared.controller` | Expone catálogos comunes para la interfaz. |
-| `shared.exception` | Centraliza el tratamiento de excepciones de la API. |
-| `base.entity` y `base.repository` | Contienen entidades y repositorios compartidos. |
+## Decisiones y límites
 
-### Validaciones de cargas
-
-Al crear o actualizar una carga, el servicio comprueba que:
-
-- La especialidad del docente sea compatible con la requerida por el curso.
-- El horario esté dentro de la disponibilidad del docente para el día y la
-  sede seleccionados.
-- No exista un cruce de horario con otra carga activa del docente en el mismo
-  ciclo académico.
-- Si dos cargas consecutivas del docente son en sedes distintas, haya al
-  menos 60 minutos para el traslado.
-- El total semanal no supere el máximo de horas asignado al docente; si no se
-  ha definido un máximo, se aplica el límite predeterminado de 20 horas.
-
-## Comunicación y configuración
-
-La API intercambia solicitudes y respuestas HTTP con contenido JSON. Sus
-endpoints están bajo `/api/v1`; la URL base que utiliza el frontend se define
-en `frontend/src/environments/environment.ts`.
-
-El perfil `dev` es el predeterminado: utiliza H2 en memoria e inicializa los
-datos desde los recursos SQL del backend. El perfil `prod` utiliza PostgreSQL,
-lee la conexión de `DB_URL`, `DB_USERNAME` y `DB_PASSWORD`, y valida el esquema
-existente sin inicializarlo ni modificarlo automáticamente.
-
-## Límites de responsabilidad
-
-- El frontend gestiona presentación e interacción; no debe duplicar las
-  validaciones de negocio como fuente de verdad.
-- El backend es responsable de validar las reglas incluso cuando una
-  solicitud no proviene de la interfaz web.
-- Los DTO mantienen el contrato HTTP separado de las entidades JPA.
-- El perfil de producción requiere que el esquema de base de datos se prepare
-  antes de iniciar la aplicación.
+- Los DTOs mantienen el contrato HTTP separado de las entidades JPA.
+- El servicio de carga valida disponibilidad, especialidad, tope semanal,
+  cruces y traslados entre sedes al crear y editar.
+- No se afirma autenticación ni control por identidad: las rutas que consultan
+  al docente requieren un ID explícito.
+- Los cambios del esquema de producción deben desplegarse antes de arrancar la
+  aplicación con `ddl-auto: validate`.

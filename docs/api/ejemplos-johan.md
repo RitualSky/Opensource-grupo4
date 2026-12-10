@@ -324,7 +324,7 @@ Response `201 Created`:
 
 ## Reportes
 
-- `GET /reportes/carga-academica?ciclo=2026-2&sedeId=1` responde:
+- `GET /reportes/carga-academica?ciclo=2026-2&sedeId=1&docenteId=1` responde:
 
 ```json
 {
@@ -342,9 +342,11 @@ Response `201 Created`:
 }
 ```
 
-- `GET /reportes/carga-academica/exportar?ciclo=2026-2&sedeId=1` descarga un
-  archivo `text/csv; charset=UTF-8` con la fila de encabezados y las cargas
-  activas que coincidan con el filtro.
+- Ambos parámetros `sedeId` y `docenteId` son opcionales; el reporte y el CSV
+  aplican los filtros especificados sobre las cargas activas del ciclo.
+- `GET /reportes/carga-academica/exportar?ciclo=2026-2&sedeId=1&docenteId=1`
+  descarga un archivo `text/csv; charset=UTF-8` con la fila de encabezados y
+  las cargas activas que coincidan con los filtros.
 
 ## Historial de auditoría
 

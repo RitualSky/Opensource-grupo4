@@ -108,8 +108,8 @@ La API usa el prefijo `/api/v1`.
 | `POST` | `/reemplazos` | Registra un reemplazo docente |
 | `PUT` | `/reemplazos/{id}/confirmar` | Confirma un reemplazo |
 | `PUT` | `/reemplazos/{id}/descartar` | Descarta una solicitud de reemplazo |
-| `GET` | `/reportes/carga-academica?ciclo=&sedeId=` | Resumen de cargas y horas por sede/docente |
-| `GET` | `/reportes/carga-academica/exportar?ciclo=&sedeId=` | Exporta el detalle de cargas como CSV UTF-8 |
+| `GET` | `/reportes/carga-academica?ciclo=&sedeId=&docenteId=` | Resumen de cargas y horas, filtrable por sede y docente |
+| `GET` | `/reportes/carga-academica/exportar?ciclo=&sedeId=&docenteId=` | Exporta el detalle filtrado de cargas como CSV UTF-8 |
 | `GET` | `/silabos?ciclo=&estado=` | Lista sílabos con filtros |
 | `POST` | `/silabos` | Registra un sílabo |
 | `PUT` | `/silabos/{id}/estado` | Cambia el estado de aprobación |
@@ -122,8 +122,9 @@ y `path`; `message` se conserva como alias por compatibilidad con el frontend.
 La especificación OpenAPI está disponible en
 `http://localhost:8080/swagger-ui.html`.
 
-La interfaz Angular incluye programación y consulta de cargas, disponibilidad,
-reemplazos, revisión de sílabos, horario docente, reportes CSV e historial.
+La interfaz Angular incluye administración CRUD de sedes/docentes/cursos,
+programación y consulta de cargas, disponibilidad, registro y revisión de
+sílabos, reemplazos, horario docente, reportes CSV filtrables e historial.
 Los contratos request/response se documentan en
 [`docs/api/ejemplos-johan.md`](./docs/api/ejemplos-johan.md).
 
@@ -140,18 +141,24 @@ mvn clean verify
 `backend/target/site/jacoco/index.html` y verifica una cobertura de líneas
 mínima de 95 % en los paquetes de servicios de cargas, catálogos,
 disponibilidad, reportes y auditoría.
-En la verificación de esta rama, JaCoCo alcanzó 95 % de líneas para el bundle
-completo; se ejecutaron 57 pruebas backend sin fallos.
+En la última ejecución local, 68 pruebas backend pasaron; JaCoCo reportó
+96.74 % de líneas, 95.11 % de ramas y 92.58 % de métodos. La configuración
+del gate exige 95 % de líneas, no de métodos.
 
 Ejecuta las pruebas del frontend desde `frontend/`:
 
 ```powershell
 npm test -- --watch=false
+npm run test:coverage
+npm run lint
+npm run build
 ```
 
 Karma ejecuta las pruebas en modo headless; asegúrate de tener disponible
-Chrome o configura un navegador Chromium compatible.
-La última ejecución local pasó 19 pruebas frontend.
+Chrome o configura un navegador Chromium compatible. La cobertura verifica un
+mínimo del 95 % de líneas y sentencias; la última ejecución reportó 100 % de
+líneas, sentencias y funciones, y 95.80 % de ramas, con 52 pruebas aprobadas.
+ESLint valida TypeScript y plantillas Angular.
 
 ## Ramas y Pull Requests
 
@@ -172,6 +179,9 @@ La última ejecución local pasó 19 pruebas frontend.
   con el cliente Angular existente.
 - El perfil de docente se consulta por su identificador; la aplicación no
   incorpora autenticación ni control de identidad del docente.
+- La última verificación local de cobertura mide líneas ejecutables; no equivale
+  a una evaluación SonarQube/SonarCloud, que requiere un servidor y credenciales
+  proporcionadas por el equipo.
 
 ## Estructura del repositorio
 
@@ -198,7 +208,8 @@ docs/
 ## Documentación
 
 - [Definición de arquitectura](./docs/arch/Definicion-arch.md)
-- [Diagrama de arquitectura](./docs/arch/diagrama-arch.png)
+- [Diagramas C4 y relaciones de componentes](./docs/arch/Definicion-arch.md)
+- [Inventario y diagrama de componentes](./.github/modernize/assessment/engines/facts/architecture-diagram.md)
 - [Modelo de base de datos](./docs/bd/modelado-base-datos.png)
 - [Diagrama ER y script SQL](./docs/bd/modelo-er.md)
 - [Pendientes y contratos del equipo](./PENDIENTES.md)
@@ -212,3 +223,15 @@ Historias de usuario:
 [H04: edición y anulación](./docs/hus/H04-Edicion-y-anulacion-carga-academica.png),
 [H05: reemplazos docentes](./docs/hus/H05-Contingencias-reemplazos-docentes.png),
 [H06: sílabos](./docs/hus/H06-Gestion-y-aprobacion-silabos.png).
+
+## Material de entrega
+
+- [Informe final en Word](./docs/entrega/Informe_Final_IS303.docx) y
+  [PDF](./docs/entrega/Informe_Final_IS303.pdf).
+- [Presentación en PowerPoint](./docs/entrega/Presentacion_IS303.pptx) y
+  [PDF](./docs/entrega/Presentacion_IS303.pdf).
+- [Plantilla de participación en Word](./docs/entrega/Plantilla_Reporte_Participacion.docx)
+  y [PDF](./docs/entrega/Plantilla_Reporte_Participacion.pdf).
+- [Evidencia de validación local](./docs/entrega/evidencia-validacion.md).
+- [ZIP del proyecto](./docs/entrega/Proyecto_IS303_Opensource_Grupo4.zip), que
+  excluye dependencias instaladas, artefactos de build, coberturas y `.git`.
