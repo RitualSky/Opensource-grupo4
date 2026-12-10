@@ -89,19 +89,21 @@
 
 <ng-template #authenticationGate>
   <main class="auth-gate">
-    <section class="auth-card" aria-labelledby="auth-title">
+    <section
+      class="auth-card"
+      [attr.aria-labelledby]="auth.status() === 'loading' ? 'auth-title-loading' : auth.status() === 'unauthenticated' ? 'auth-title-login' : 'auth-title-error'">
       <img src="/assets/logo.jpg" alt="Logo UPC">
       <ng-container *ngIf="auth.status()==='loading'">
-        <h1 id="auth-title">Verificando sesión</h1>
+        <h1 id="auth-title-loading">Verificando sesión</h1>
         <p>Conectando con Microsoft Entra ID...</p>
       </ng-container>
       <div *ngIf="auth.status()==='unauthenticated'">
-        <h1 id="auth-title">Iniciar sesión</h1>
+        <h1 id="auth-title-login">Iniciar sesión</h1>
         <p>Inicia sesión con tu cuenta institucional para acceder al sistema.</p>
         <button type="button" (click)="auth.signIn()">Iniciar sesión con Microsoft</button>
       </div>
       <div *ngIf="auth.status()==='error'">
-        <h1 id="auth-title">No se pudo iniciar sesión</h1>
+        <h1 id="auth-title-error">No se pudo iniciar sesión</h1>
         <p class="auth-error" role="alert">{{auth.errorMessage()}}</p>
         <button type="button" (click)="auth.signIn()">Reintentar</button>
       </div>

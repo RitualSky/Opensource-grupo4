@@ -29,15 +29,13 @@ interface CargaData {
         <ng-container *ngIf="estado.tipo==='exito'">
           <div
             *ngIf="modo==='nueva'&&formularioAbierto"
-            class="assignment-modal-backdrop"
-            (click)="cerrarFormulario()">
+            class="assignment-modal-backdrop">
             <section
               class="assignment-modal"
               role="dialog"
               aria-modal="true"
               aria-labelledby="registro-carga-titulo"
               tabindex="-1"
-              (click)="$event.stopPropagation()"
               (keydown.escape)="cerrarFormulario()">
               <div class="assignment-modal-header">
                 <h2 id="registro-carga-titulo">Registrar asignación</h2>
