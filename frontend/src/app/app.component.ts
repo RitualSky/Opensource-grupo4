@@ -53,7 +53,8 @@ export class AppComponent implements OnInit {
       nueva: 'Nueva asignación de carga',
       consultar: 'Consulta de cargas académicas',
       reemplazos: 'Contingencias y reemplazos',
-      silabos: 'Gestión de sílabos'
+      silabos: 'Gestión de sílabos',
+      reportes: 'Reportes de carga académica'
     };
     return titles[this.tab];
   }
@@ -65,7 +66,8 @@ export class AppComponent implements OnInit {
       nueva: 'Programa cursos con docentes disponibles y especialidades compatibles.',
       consultar: 'Busca, revisa y actualiza las cargas académicas registradas.',
       reemplazos: 'Gestiona ausencias y confirma quién cubrirá cada clase.',
-      silabos: 'Revisa entregas, comunica observaciones y aprueba sílabos.'
+      silabos: 'Revisa entregas, comunica observaciones y aprueba sílabos.',
+      reportes: 'Analiza la distribución de cursos y horas por ciclo, sede y docente.'
     };
     return descriptions[this.tab];
   }
