@@ -73,11 +73,9 @@
 
       <main class="main-content">
         <app-dashboard *ngIf="tab==='inicio'" [busqueda]="busquedaDashboard" (navigate)="navigate($event)" (pendientesChange)="silabosPendientes=$event"></app-dashboard>
-
         <header *ngIf="tab!=='inicio'" class="page-heading">
           <div><p class="eyebrow">PORTAL ACADÉMICO · CICLO 2026-2</p><h1>{{pageTitle}}</h1><p class="page-description">{{pageDescription}}</p></div>
         </header>
-
         <app-disponibilidad *ngIf="tab==='disponibilidad'"></app-disponibilidad>
         <app-carga-academica *ngIf="tab==='nueva'||tab==='consultar'" [modo]="tab==='consultar'?'consultar':'nueva'"></app-carga-academica>
         <app-reemplazos *ngIf="tab==='reemplazos'"></app-reemplazos>
