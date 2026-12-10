@@ -1,4 +1,4 @@
-name: Build, analyze, and deploy to Azure
+name: SonarCloud quality gate
 
 on:
   pull_request:
@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   quality-gate:
-    name: Build, tests, and SonarCloud quality gate
+    name: Tests and SonarCloud quality gate
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
@@ -61,39 +61,6 @@ jobs:
       - name: Build backend and generate JaCoCo report
         run: mvn -B -f backend/pom.xml clean verify
 
-      - name: Set production API URL
-        working-directory: frontend
-        env:
-          BACKEND_API_URL: ${{ vars.BACKEND_API_URL }}
-        run: |
-          node <<'NODE'
-          const fs = require('node:fs');
-          const apiUrl = process.env.BACKEND_API_URL?.replace(/\/+$/, '');
-          let parsedApiUrl;
-          try {
-            parsedApiUrl = new URL(apiUrl);
-          } catch {
-            throw new Error('Set BACKEND_API_URL to the HTTPS API URL ending in /api/v1.');
-          }
-          if (parsedApiUrl.protocol !== 'https:' || parsedApiUrl.pathname !== '/api/v1') {
-            throw new Error('Set the BACKEND_API_URL repository variable to the HTTPS API URL ending in /api/v1.');
-          }
-
-          const source = fs.readFileSync('src/environments/environment.ts', 'utf8');
-          const production = source.replace(
-            /apiUrl:\s*'[^']*'/,
-            `apiUrl: ${JSON.stringify(apiUrl)}`
-          );
-          if (production === source) {
-            throw new Error('Could not replace apiUrl in src/environments/environment.ts.');
-          }
-          fs.writeFileSync('src/environments/environment.production.ts', production);
-          NODE
-
-      - name: Build frontend for production
-        working-directory: frontend
-        run: npm run build -- --configuration production
-
       - name: Run SonarCloud analysis and wait for quality gate
         uses: SonarSource/sonarqube-scan-action@v6
         env:
@@ -104,40 +71,3 @@ jobs:
             -Dsonar.projectKey=${{ vars.SONAR_PROJECT_KEY }}
             -Dsonar.organization=${{ vars.SONAR_ORGANIZATION }}
             -Dsonar.qualitygate.wait=true
-
-      - name: Upload deployable artifacts
-        if: github.event_name == 'push'
-        uses: actions/upload-artifact@v4
-        with:
-          name: azure-apps
-          path: |
-            backend/target/carga-academica-1.0.0.jar
-            frontend/dist/carga-academica/browser/**
-          if-no-files-found: error
-          retention-days: 1
-
-  # deploy:
-  #   name: Deploy both apps to Azure
-  #   if: github.event_name == 'push' && github.ref == 'refs/heads/master'
-  #   needs: quality-gate
-  #   runs-on: ubuntu-latest
-  #   steps:
-  #     - name: Download deployable artifacts
-  #       uses: actions/download-artifact@v4
-  #       with:
-  #         name: azure-apps
-  #         path: release
-
-  #     - name: Deploy backend App Service
-  #       uses: azure/webapps-deploy@v3
-  #       with:
-  #         app-name: ${{ vars.AZURE_WEBAPP_NAME_BACKEND }}
-  #         publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE_BACKEND }}
-  #         package: release/backend/target/carga-academica-1.0.0.jar
-
-  #     - name: Deploy frontend App Service
-  #       uses: azure/webapps-deploy@v3
-  #       with:
-  #         app-name: ${{ vars.AZURE_WEBAPP_NAME_FRONTEND }}
-  #         publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE_FRONTEND }}
-  #         package: release/frontend/dist/carga-academica/browser
