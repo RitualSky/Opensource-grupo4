@@ -1,6 +1,7 @@
 package pe.edu.grupo4.carga.reportes.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.when;
@@ -74,9 +75,41 @@ class ReporteServiceImplTest {
     }
 
     @Test
+    void filtersReportAndCsvByLecturer() {
+        Docente otherDocente = new Docente(8L, "Luis", "Mendoza", "luis@example.edu.pe",
+                "Programación", true, 20, Docente.EstadoDocente.ACTIVO);
+        CargaAcademica otherCarga = new CargaAcademica();
+        otherCarga.setId(9L);
+        otherCarga.setDocente(otherDocente);
+        otherCarga.setCurso(carga.getCurso());
+        otherCarga.setSede(sede);
+        otherCarga.setCicloAcademico("2026-2");
+        otherCarga.setSeccion("B");
+        otherCarga.setDiaSemana(DayOfWeek.TUESDAY);
+        otherCarga.setHoraInicio(LocalTime.of(18, 0));
+        otherCarga.setHoraFin(LocalTime.of(20, 0));
+        otherCarga.setEstado(CargaAcademica.EstadoCarga.ACTIVA);
+        when(cargas.findByCicloAcademicoAndEstado("2026-2", CargaAcademica.EstadoCarga.ACTIVA))
+                .thenReturn(List.of(carga, otherCarga));
+
+        var report = service.obtenerCargaAcademica("2026-2", null, 2L);
+
+        assertEquals(1, report.cargasActivas());
+        assertEquals(4, report.horasAsignadas());
+        assertEquals("Ana Torres", report.porDocente().get(0).docente());
+        assertEquals(0, service.obtenerCargaAcademica("2026-2", null, 99L).cargasActivas());
+
+        String csv = service.exportarCargaAcademicaCsv("2026-2", null, 2L);
+        assertTrue(csv.contains("\"Ana Torres\""));
+        assertFalse(csv.contains("\"Luis Mendoza\""));
+    }
+
+    @Test
     void rejectsBlankCycleAndUnknownCampus() {
         assertThrows(SolicitudInvalidaException.class,
                 () -> service.obtenerCargaAcademica(" ", null));
+        assertThrows(SolicitudInvalidaException.class,
+                () -> service.obtenerCargaAcademica(null, null));
         when(sedes.findById(99L)).thenReturn(Optional.empty());
         assertThrows(RecursoNoEncontradoException.class,
                 () -> service.obtenerCargaAcademica("2026-2", 99L));

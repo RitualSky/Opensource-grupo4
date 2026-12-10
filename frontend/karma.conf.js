@@ -1,1 +1,29 @@
-module.exports=function(config){config.set({basePath:'',frameworks:['jasmine','@angular-devkit/build-angular'],plugins:[require('karma-jasmine'),require('karma-chrome-launcher'),require('karma-jasmine-html-reporter'),require('karma-coverage'),require('@angular-devkit/build-angular/plugins/karma')],client:{clearContext:false},coverageReporter:{dir:require('path').join(__dirname,'coverage'),reports:['html','text-summary']},reporters:['progress','kjhtml'],browsers:['ChromeHeadless'],restartOnFileChange:true});};
+const path = require('path');
+
+module.exports = function (config) {
+  config.set({
+    basePath: '',
+    frameworks: ['jasmine', '@angular-devkit/build-angular'],
+    plugins: [
+      require('karma-jasmine'),
+      require('karma-chrome-launcher'),
+      require('karma-jasmine-html-reporter'),
+      require('karma-coverage'),
+      require('@angular-devkit/build-angular/plugins/karma')
+    ],
+    client: { clearContext: false },
+    coverageReporter: {
+      dir: path.join(__dirname, 'coverage'),
+      reports: ['html', 'text-summary'],
+      check: {
+        global: {
+          statements: 95,
+          lines: 95
+        }
+      }
+    },
+    reporters: ['progress', 'kjhtml'],
+    browsers: ['ChromeHeadless'],
+    restartOnFileChange: true
+  });
+};

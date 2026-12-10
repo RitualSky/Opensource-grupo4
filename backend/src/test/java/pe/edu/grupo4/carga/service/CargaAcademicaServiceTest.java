@@ -142,6 +142,14 @@ class CargaAcademicaServiceTest {
     }
 
     @Test
+    void rejectsInsufficientTransferWhenTheExistingClassIsLater() {
+        when(cargas.findByDocenteIdAndEstado(1L, CargaAcademica.EstadoCarga.ACTIVA))
+                .thenReturn(List.of(existing(sede2, LocalTime.of(20, 30), LocalTime.of(21, 30))));
+
+        assertThrows(TrasladoInsuficienteException.class, () -> service.crear(request));
+    }
+
+    @Test
     void permitsExactlySixtyMinutesBetweenCampuses() {
         when(cargas.findByDocenteIdAndEstado(1L, CargaAcademica.EstadoCarga.ACTIVA))
                 .thenReturn(List.of(existing(sede2, LocalTime.of(16, 0), LocalTime.of(17, 0))));
@@ -184,6 +192,21 @@ class CargaAcademicaServiceTest {
     }
 
     @Test
+    void rejectsAvailabilityThatDoesNotContainTheRequestedInterval() {
+        when(disponibilidades.findByDocenteIdAndCicloAcademicoAndDiaSemana(1L, CICLO, DayOfWeek.MONDAY))
+                .thenReturn(List.of(new DisponibilidadDocente(
+                        2L, CICLO, docente, DayOfWeek.MONDAY,
+                        LocalTime.of(19, 0), LocalTime.of(22, 0), sede)));
+        assertThrows(DocenteNoDisponibleException.class, () -> service.crear(request));
+
+        when(disponibilidades.findByDocenteIdAndCicloAcademicoAndDiaSemana(1L, CICLO, DayOfWeek.MONDAY))
+                .thenReturn(List.of(new DisponibilidadDocente(
+                        3L, CICLO, docente, DayOfWeek.MONDAY,
+                        LocalTime.of(16, 0), LocalTime.of(19, 0), sede)));
+        assertThrows(DocenteNoDisponibleException.class, () -> service.crear(request));
+    }
+
+    @Test
     void rejectsWrongSpecialty() {
         curso.setEspecialidadRequerida("Biología");
 
@@ -206,6 +229,19 @@ class CargaAcademicaServiceTest {
                 .thenReturn(List.of(existing));
 
         assertEquals(10L, service.actualizar(10L, request).id());
+    }
+
+    @Test
+    void editStillDetectsAConflictWithAnotherAssignment() {
+        CargaAcademica current = existing(sede, LocalTime.of(18, 0), LocalTime.of(20, 0));
+        current.setId(10L);
+        CargaAcademica other = existing(sede, LocalTime.of(18, 0), LocalTime.of(20, 0));
+        other.setId(11L);
+        when(cargas.findById(10L)).thenReturn(Optional.of(current));
+        when(cargas.findByDocenteIdAndEstado(1L, CargaAcademica.EstadoCarga.ACTIVA))
+                .thenReturn(List.of(current, other));
+
+        assertThrows(CruceHorarioException.class, () -> service.actualizar(10L, request));
     }
 
     @Test
@@ -250,6 +286,23 @@ class CargaAcademicaServiceTest {
     }
 
     @Test
+    void appliesEachOptionalLoadFilterIndependently() {
+        CargaAcademica currentCycle = existing(sede, LocalTime.of(18, 0), LocalTime.of(20, 0));
+        CargaAcademica previousCycle = existing(sede, LocalTime.of(16, 0), LocalTime.of(18, 0));
+        previousCycle.setCicloAcademico("2026-1");
+        CargaAcademica otherCampus = existing(sede2, LocalTime.of(14, 0), LocalTime.of(16, 0));
+        when(cargas.findByEstado(CargaAcademica.EstadoCarga.ACTIVA))
+                .thenReturn(List.of(currentCycle, previousCycle, otherCampus));
+
+        assertEquals(3, service.listar(null, null, null).size());
+        assertEquals(2, service.listar(CICLO, null, null).size());
+        assertEquals(2, service.listar(null, sede.getId(), null).size());
+        assertEquals(3, service.listar(null, null, docente.getId()).size());
+        assertTrue(service.listar(null, 99L, null).isEmpty());
+        assertTrue(service.listar(null, null, 99L).isEmpty());
+    }
+
+    @Test
     void groupsActiveLoadsByCycleCampusAndLecturer() {
         when(cargas.findByEstado(CargaAcademica.EstadoCarga.ACTIVA))
                 .thenReturn(List.of(existing(sede, LocalTime.of(18, 0), LocalTime.of(20, 0))));
@@ -263,6 +316,29 @@ class CargaAcademicaServiceTest {
         assertEquals(4, groups.get(0).horasAsignadas());
         assertEquals(1, groups.get(0).cargas().size());
         assertTrue(service.listarAgrupada("2026-1", null, null).isEmpty());
+    }
+
+    @Test
+    void appliesOptionalFiltersToGroupedLoads() {
+        CargaAcademica currentCycle = existing(sede, LocalTime.of(18, 0), LocalTime.of(20, 0));
+        CargaAcademica previousCycle = existing(sede2, LocalTime.of(16, 0), LocalTime.of(18, 0));
+        previousCycle.setCicloAcademico("2026-1");
+        when(cargas.findByEstado(CargaAcademica.EstadoCarga.ACTIVA))
+                .thenReturn(List.of(currentCycle, previousCycle));
+
+        assertEquals(1, service.listarAgrupada(null, sede2.getId(), docente.getId()).size());
+        assertEquals(1, service.listarAgrupada("2026-1", null, null).size());
+        assertTrue(service.listarAgrupada(null, sede.getId(), 99L).isEmpty());
+    }
+
+    @Test
+    void annulledLoadHasNoAccumulatedActiveHours() {
+        CargaAcademica cancelled = existing(sede, LocalTime.of(18, 0), LocalTime.of(20, 0));
+        cancelled.setId(12L);
+        cancelled.setEstado(CargaAcademica.EstadoCarga.ANULADA);
+        when(cargas.findById(12L)).thenReturn(Optional.of(cancelled));
+
+        assertEquals(0, service.obtener(12L).horasAcumuladas());
     }
 
     @Test

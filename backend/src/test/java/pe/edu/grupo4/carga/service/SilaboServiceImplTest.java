@@ -129,4 +129,12 @@ class SilaboServiceImplTest {
         assertThrows(RecursoNoEncontradoException.class,
                 () -> service.crear(new SilaboRequest("2026-2", 1L, 99L, "v1", null, null)));
     }
+
+    @Test
+    void rejectsSyllabusCreationForInactiveLecturer() {
+        docente.setEstado(Docente.EstadoDocente.INACTIVO);
+
+        assertThrows(ConflictoNegocioException.class,
+                () -> service.crear(new SilaboRequest("2026-2", 1L, 2L, "v1", null, null)));
+    }
 }

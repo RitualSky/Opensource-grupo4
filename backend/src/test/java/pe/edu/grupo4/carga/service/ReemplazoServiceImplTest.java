@@ -151,6 +151,19 @@ class ReemplazoServiceImplTest {
     }
 
     @Test
+    void allowsExactlySixtyMinutesWhenTheOtherCampusClassIsEarlier() {
+        Sede otherCampus = new Sede(2L, "Villa", "Villa El Salvador", "Av. Central 200");
+        CargaAcademica earlierClass = createLoad(6L, original, carga.getCurso(),
+                otherCampus, "B", LocalTime.of(12, 0), LocalTime.of(13, 0));
+        when(reemplazos.findByFechaAndDocenteReemplazoIdAndEstadoNot(
+                CLASS_DATE, 2L, ReemplazoContingencia.Estado.DESCARTADO))
+                .thenReturn(List.of(entity(earlierClass, substitute, CLASS_DATE)));
+
+        assertEquals(ReemplazoContingencia.Estado.REGISTRADO,
+                service.crear(request(5L, 2L, CLASS_DATE)).estado());
+    }
+
+    @Test
     void rejectsInvalidStateChangesAndSupportsDiscard() {
         ReemplazoContingencia entity = entity(carga, substitute, CLASS_DATE);
         entity.setId(9L);

@@ -17,6 +17,24 @@ describe('NotificationService', () => {
     expect(service.current()?.message).toContain('Verifica que el backend esté iniciado');
   });
 
+  it('explains common business-rule and server errors', () => {
+    const service = new NotificationService();
+    const cases = [
+      ['Error interno del servidor', 'Ocurrió un error inesperado'],
+      ['Cruce horario con otra clase', 'Elige un horario disponible'],
+      ['Horario fuera de disponibilidad', 'no tiene disponibilidad'],
+      ['Tiempo de traslado insuficiente', 'al menos 60 minutos'],
+      ['Se excede el máximo de 10 horas semanales', 'supera el máximo de horas semanales']
+    ];
+
+    for (const [error, expected] of cases) {
+      service.showError(error);
+      expect(service.current()?.message).toContain(expected);
+    }
+
+    service.dismiss();
+  });
+
   it('automatically dismisses a notification after six seconds', fakeAsync(() => {
     const service = new NotificationService();
     service.showError('Error de prueba');

@@ -212,6 +212,13 @@ class CargaAcademicaIntegrationTest {
                 .andExpect(jsonPath("$.cargasActivas").value(3))
                 .andExpect(jsonPath("$.horasAsignadas").value(11))
                 .andExpect(jsonPath("$.porSede.length()").value(2));
+        mvc.perform(get("/api/v1/reportes/carga-academica")
+                        .param("ciclo", "2026-2")
+                        .param("docenteId", "1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.cargasActivas").value(1))
+                .andExpect(jsonPath("$.horasAsignadas").value(4))
+                .andExpect(jsonPath("$.porDocente[0].docente").value("Ana Torres"));
         mvc.perform(get("/api/v1/cargas-academicas/agrupadas").param("ciclo", "2026-2"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(3))
@@ -222,6 +229,14 @@ class CargaAcademicaIntegrationTest {
                 .andExpect(header().string("Content-Type", containsString("text/csv")))
                 .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.content()
                         .string(containsString("Programaci\u00f3n Orientada a Objetos")));
+    }
+
+    @Test
+    void servesOpenApiDocumentation() throws Exception {
+        mvc.perform(get("/v3/api-docs"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.openapi").isNotEmpty())
+                .andExpect(jsonPath("$.paths['/api/v1/reportes/carga-academica']").exists());
     }
 
     @Test

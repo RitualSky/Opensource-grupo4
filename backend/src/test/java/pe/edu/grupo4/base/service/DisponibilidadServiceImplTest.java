@@ -86,6 +86,8 @@ class DisponibilidadServiceImplTest {
         assertEquals(1, service.listar(CICLO, 1L).size());
         assertEquals(0, service.listar("2026-1", 1L).size());
         assertEquals(0, service.listar(CICLO, 2L).size());
+        assertEquals(1, service.listar(CICLO, null).size());
+        assertEquals(1, service.listar(null, 1L).size());
         assertEquals(1, service.listar(null, null).size());
     }
 
