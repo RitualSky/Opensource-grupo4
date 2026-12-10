@@ -59,70 +59,167 @@ type Modulo = 'inicio' | 'disponibilidad' | 'nueva' | 'consultar' | 'reemplazos'
             <span class="nav-icon">▧</span><span>Sílabos</span>
           </button>
         </nav>
-        <div class="sidebar-footer">
-          <span>PERIODO ACADÉMICO</span>
-          <strong>2026-2</strong>
+        <div class="sidebar-cycle-card">
+          <span class="cycle-card-icon" aria-hidden="true">✦</span>
+          <strong>Periodo académico</strong>
+          <span>Ciclo vigente 2026-2</span>
+          <button type="button" (click)="navigate('consultar')">Ver programación</button>
         </div>
       </aside>
 
       <div class="main-panel">
         <header class="portal-topbar">
-          <div class="portal-links">
-            <span class="portal-brand-label">Portal académico</span>
-            <span class="portal-divider"></span>
-            <span>Gestión de carga docente</span>
+          <div class="topbar-page-title">{{tab==='inicio'?'Panel académico':pageTitle}}</div>
+          <label *ngIf="tab==='inicio'" class="topbar-search">
+            <span aria-hidden="true">⌕</span>
+            <input [(ngModel)]="busquedaDashboard" aria-label="Buscar cargas" placeholder="Buscar curso, docente o sede">
+          </label>
+          <div class="topbar-actions">
+            <span class="cycle-label">ES <span aria-hidden="true">⌄</span></span>
+            <button type="button" class="topbar-notifications" aria-label="Ver sílabos pendientes" (click)="navigate('silabos')">
+              <span aria-hidden="true">♧</span><b *ngIf="silabosPendientes">{{silabosPendientes}}</b>
+            </button>
+            <div class="portal-user"><span class="user-avatar">CA</span><span class="user-name">Coordinación<small>Académica</small></span></div>
           </div>
-          <div class="portal-user"><span>Coordinación académica</span><span class="user-avatar">CA</span></div>
         </header>
 
         <main class="main-content">
           <section *ngIf="tab==='inicio'" class="dashboard">
-            <div class="hero-banner">
-              <div class="hero-copy">
-                <span class="hero-kicker">CICLO ACADÉMICO 2026-2</span>
-                <h1>Tu planificación empieza aquí</h1>
-                <p>Organiza la carga docente y revisa que cada clase tenga disponibilidad y especialidad compatibles.</p>
-                <button type="button" class="hero-action" (click)="navigate('nueva')">Crear asignación <span>›</span></button>
-              </div>
-              <div class="hero-art" aria-hidden="true">
-                <div class="hero-orbit"></div><div class="hero-card">UPC<span>2026-2</span></div><div class="hero-spark">✦</div>
-              </div>
-            </div>
-
-            <div class="welcome-row">
-              <span class="welcome-sun" aria-hidden="true">☀</span>
-              <div><h2>¡Hola, coordinación académica!</h2><p>Resumen del periodo: {{cargas.length}} cargas activas y {{silabosPendientes}} sílabos pendientes de revisión.</p></div>
-              <span class="welcome-cycle">Periodo vigente <strong>2026-2</strong></span>
-            </div>
-
             <div class="dashboard-grid">
-              <article class="dashboard-card">
-                <div class="dashboard-card-heading"><div><h3>Mis cargas</h3><span>{{cargas.length}} asignaciones activas</span></div><span class="dashboard-icon">▤</span></div>
-                <button type="button" class="view-link" (click)="navigate('consultar')">Ver cargas <span>›</span></button>
-              </article>
-              <article class="dashboard-card">
-                <div class="dashboard-card-heading"><div><h3>Disponibilidad docente</h3><span>{{disponibilidades.length}} bloques registrados</span></div><span class="dashboard-icon">◷</span></div>
-                <button type="button" class="view-link" (click)="navigate('disponibilidad')">Gestionar horarios <span>›</span></button>
-              </article>
-              <article class="dashboard-card">
-                <div class="dashboard-card-heading"><div><h3>Situación académica</h3><span>{{silabosPendientes}} sílabos requieren revisión</span></div><span class="dashboard-icon">☷</span></div>
-                <button type="button" class="view-link" (click)="navigate('silabos')">Revisar sílabos <span>›</span></button>
-              </article>
-              <article class="dashboard-card">
-                <div class="dashboard-card-heading"><div><h3>Contingencias</h3><span>{{reemplazosPendientes}} reemplazos por confirmar</span></div><span class="dashboard-icon">⇄</span></div>
-                <button type="button" class="view-link" (click)="navigate('reemplazos')">Ver reemplazos <span>›</span></button>
-              </article>
-              <article class="dashboard-card quick-access-card">
-                <div class="dashboard-card-heading"><div><h3>Accesos directos</h3><span>Ir rápidamente a una tarea</span></div><span class="dashboard-icon">☆</span></div>
-                <div class="quick-actions">
-                  <button type="button" (click)="navigate('nueva')"><span>＋</span>Nueva carga</button>
-                  <button type="button" (click)="navigate('consultar')"><span>⌕</span>Consultar</button>
-                  <button type="button" (click)="navigate('silabos')"><span>▧</span>Sílabos</button>
+              <article class="dashboard-card overview-card">
+                <div class="panel-heading">
+                  <div><h2>Resumen académico</h2><p>Indicadores principales · Ciclo 2026-2</p></div>
+                  <button type="button" class="dashboard-create" (click)="navigate('nueva')">＋ Nueva asignación</button>
+                </div>
+                <div class="overview-stats">
+                  <button type="button" class="stat-tile stat-rose" (click)="navigate('consultar')">
+                    <span class="stat-icon">▤</span><strong>{{cargasActivas}}</strong><span>Cargas activas</span><small>Asignaciones vigentes</small>
+                  </button>
+                  <button type="button" class="stat-tile stat-amber" (click)="navigate('disponibilidad')">
+                    <span class="stat-icon">◷</span><strong>{{disponibilidades.length}}</strong><span>Disponibilidades</span><small>Bloques registrados</small>
+                  </button>
+                  <button type="button" class="stat-tile stat-green" (click)="navigate('silabos')">
+                    <span class="stat-icon">☷</span><strong>{{silabosPendientes}}</strong><span>Sílabos pendientes</span><small>Revisión requerida</small>
+                  </button>
+                  <button type="button" class="stat-tile stat-lilac" (click)="navigate('reemplazos')">
+                    <span class="stat-icon">⇄</span><strong>{{reemplazosPendientes}}</strong><span>Reemplazos</span><small>Por confirmar</small>
+                  </button>
                 </div>
               </article>
-              <article class="dashboard-card">
-                <div class="dashboard-card-heading"><div><h3>Planificación semanal</h3><span>Consulta los horarios asignados a docentes</span></div><span class="dashboard-icon">▦</span></div>
-                <button type="button" class="view-link" (click)="navigate('consultar')">Ver horarios <span>›</span></button>
+
+              <article class="dashboard-card trend-card">
+                <div class="panel-heading">
+                  <div><h2>Actividad semanal</h2><p>Cargas y disponibilidades</p></div>
+                  <button type="button" class="panel-more" aria-label="Ver cargas académicas" (click)="navigate('consultar')">⋮</button>
+                </div>
+                <svg class="trend-chart" viewBox="0 0 360 160" role="img" aria-label="Cargas y disponibilidades registradas por día">
+                  <line *ngFor="let y of [32,64,96,128]" x1="20" [attr.y1]="y" x2="340" [attr.y2]="y"></line>
+                  <polyline *ngIf="cargasActivas" class="trend-line trend-loads" [attr.points]="cargasPoints"></polyline>
+                  <polyline *ngIf="disponibilidades.length" class="trend-line trend-availability" [attr.points]="disponibilidadPoints"></polyline>
+                  <text *ngIf="!hayActividadSemanal" class="trend-empty" x="180" y="86">Sin datos disponibles</text>
+                  <text *ngFor="let day of cargasPorDia; let i = index" [attr.x]="20 + i * 53" y="151">{{day.short}}</text>
+                </svg>
+                <div class="chart-legend"><span><i class="legend-blue"></i>Cargas</span><span><i class="legend-green"></i>Disponibilidad</span></div>
+              </article>
+
+              <article class="dashboard-card daily-card">
+                <div class="panel-heading">
+                  <div><h2>Cargas por día</h2><p>Asignaciones y disponibilidad</p></div>
+                  <button type="button" class="panel-more" aria-label="Consultar cargas" (click)="navigate('consultar')">⋮</button>
+                </div>
+                <div *ngIf="hayActividadSemanal; else noWeekdayActivity" class="weekday-chart">
+                  <div class="weekday-column" *ngFor="let day of cargasPorDia">
+                    <div class="weekday-bars">
+                      <span class="weekday-bar bar-blue" [style.height.%]="day.cargasHeight" [attr.title]="day.cargas + ' cargas'"></span>
+                      <span class="weekday-bar bar-green" [style.height.%]="day.disponibilidadHeight" [attr.title]="day.disponibilidad + ' disponibilidades'"></span>
+                    </div>
+                    <small>{{day.short}}</small>
+                  </div>
+                </div>
+                <ng-template #noWeekdayActivity><div class="chart-empty">Sin datos disponibles</div></ng-template>
+                <div *ngIf="hayActividadSemanal" class="chart-legend"><span><i class="legend-blue"></i>Cargas activas</span><span><i class="legend-green"></i>Disponibilidad</span></div>
+              </article>
+
+              <article class="dashboard-card syllabus-card">
+                <div class="panel-heading">
+                  <div><h2>Estado de sílabos</h2><p>Revisión académica</p></div>
+                  <button type="button" class="panel-more" aria-label="Gestionar sílabos" (click)="navigate('silabos')">⋮</button>
+                </div>
+                <div class="status-chart">
+                  <div class="status-row" *ngFor="let item of silabosPorEstado">
+                    <span class="status-dot" [ngClass]="item.color"></span>
+                    <span class="status-name">{{item.label}}</span>
+                    <strong>{{item.count}}</strong>
+                    <div class="status-track"><span [ngClass]="item.color" [style.width.%]="item.width"></span></div>
+                  </div>
+                </div>
+                <button type="button" class="text-action" (click)="navigate('silabos')">Abrir revisión <span>›</span></button>
+              </article>
+
+              <article class="dashboard-card replacement-card">
+                <div class="panel-heading">
+                  <div><h2>Reemplazos</h2><p>Estado de contingencias</p></div>
+                  <button type="button" class="panel-more" aria-label="Ver reemplazos" (click)="navigate('reemplazos')">⋮</button>
+                </div>
+                <div class="replacement-total">{{reemplazos.length}}<small>registrados</small></div>
+                <div class="replacement-bars">
+                  <div *ngFor="let item of reemplazosPorEstado" class="replacement-item">
+                    <div><span>{{item.label}}</span><strong>{{item.count}}</strong></div>
+                    <div class="replacement-track"><span [ngClass]="item.color" [style.width.%]="item.width"></span></div>
+                  </div>
+                </div>
+                <button type="button" class="text-action" (click)="navigate('reemplazos')">Gestionar <span>›</span></button>
+              </article>
+
+              <article class="dashboard-card table-card">
+                <div class="panel-heading">
+                  <div><h2>Cargas recientes</h2><p>Programación académica actual</p></div>
+                  <button type="button" class="text-action" (click)="navigate('consultar')">Ver todas <span>›</span></button>
+                </div>
+                <div class="dashboard-table-wrap">
+                  <table class="dashboard-table">
+                    <thead><tr><th>#</th><th>Curso / sección</th><th>Docente</th><th>Horario</th><th>Estado</th></tr></thead>
+                    <tbody>
+                      <tr *ngFor="let carga of cargasDashboard; let i = index">
+                        <td>{{i + 1}}</td><td><strong>{{carga.curso}}</strong><small>Sección {{carga.seccion}}</small></td>
+                        <td>{{carga.docente}}</td><td>{{diaLabel(carga.diaSemana)}} · {{carga.horaInicio}}</td>
+                        <td><span class="status-pill" [class.status-inactive]="carga.estado==='ANULADA'">{{carga.estado==='ACTIVA'?'Activa':'Anulada'}}</span></td>
+                      </tr>
+                      <tr *ngIf="!cargasDashboard.length"><td colspan="5" class="table-empty">No se encontraron cargas.</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </article>
+
+              <article class="dashboard-card campus-card">
+                <div class="panel-heading">
+                  <div><h2>Cargas por sede</h2><p>Distribución de asignaciones activas</p></div>
+                  <button type="button" class="panel-more" aria-label="Ver cargas por sede" (click)="navigate('consultar')">⋮</button>
+                </div>
+                <div *ngIf="cargasPorSede.length; else noCampusData" class="campus-list">
+                  <div class="campus-row" *ngFor="let sede of cargasPorSede">
+                    <div><span>{{sede.nombre}}</span><strong>{{sede.count}}</strong></div>
+                    <div class="campus-track"><span [style.width.%]="sede.width"></span></div>
+                  </div>
+                </div>
+                <ng-template #noCampusData><div class="compact-empty">Aún no hay cargas activas.</div></ng-template>
+                <button type="button" class="text-action" (click)="navigate('consultar')">Ver programación <span>›</span></button>
+              </article>
+
+              <article class="dashboard-card tasks-card">
+                <div class="panel-heading">
+                  <div><h2>Seguimiento</h2><p>Pendientes de gestión</p></div>
+                  <span class="task-mark" aria-hidden="true">✓</span>
+                </div>
+                <button type="button" class="task-row" (click)="navigate('silabos')">
+                  <span class="task-icon task-purple">▧</span><span><strong>Sílabos por revisar</strong><small>Revisión y aprobación</small></span><b>{{silabosPendientes}}</b>
+                </button>
+                <button type="button" class="task-row" (click)="navigate('reemplazos')">
+                  <span class="task-icon task-orange">⇄</span><span><strong>Reemplazos pendientes</strong><small>Confirmación requerida</small></span><b>{{reemplazosPendientes}}</b>
+                </button>
+                <button type="button" class="task-row" (click)="navigate('disponibilidad')">
+                  <span class="task-icon task-blue">◷</span><span><strong>Disponibilidad docente</strong><small>Bloques registrados</small></span><b>{{disponibilidades.length}}</b>
+                </button>
               </article>
             </div>
           </section>
@@ -270,6 +367,7 @@ export class AppComponent implements OnInit {
   ];
   disponibilidad = { docenteId: null as number | null, diaSemana: 'MONDAY', horaInicio: '08:00', horaFin: '10:00', sedeId: null as number | null };
   reemplazo = { cargaId: null as number | null, docenteReemplazoId: null as number | null, fecha: '', motivo: '' };
+  busquedaDashboard = '';
   busquedaSilabo = '';
   filtroSilabo = '';
 
@@ -303,6 +401,98 @@ export class AppComponent implements OnInit {
 
   get reemplazosPendientes(): number {
     return this.reemplazos.filter(r => r.estado === 'REGISTRADO').length;
+  }
+
+  get cargasActivas(): number {
+    return this.cargas.filter(c => c.estado === 'ACTIVA').length;
+  }
+
+  get hayActividadSemanal(): boolean {
+    return this.cargasActivas > 0 || this.disponibilidades.length > 0;
+  }
+
+  get cargasPorDia(): { value: string; short: string; cargas: number; disponibilidad: number; cargasHeight: number; disponibilidadHeight: number }[] {
+    const weekdays = [
+      { value: 'MONDAY', short: 'Lun' }, { value: 'TUESDAY', short: 'Mar' },
+      { value: 'WEDNESDAY', short: 'Mié' }, { value: 'THURSDAY', short: 'Jue' },
+      { value: 'FRIDAY', short: 'Vie' }, { value: 'SATURDAY', short: 'Sáb' },
+      { value: 'SUNDAY', short: 'Dom' }
+    ];
+    const counts = weekdays.map(day => ({
+      ...day,
+      cargas: this.cargas.filter(c => c.estado === 'ACTIVA' && c.diaSemana === day.value).length,
+      disponibilidad: this.disponibilidades.filter(d => d.diaSemana === day.value).length
+    }));
+    const maxCount = Math.max(...counts.flatMap(day => [day.cargas, day.disponibilidad]), 1);
+    return counts.map(day => ({
+      ...day,
+      cargasHeight: day.cargas ? Math.max(5, Math.round(day.cargas / maxCount * 100)) : 0,
+      disponibilidadHeight: day.disponibilidad ? Math.max(5, Math.round(day.disponibilidad / maxCount * 100)) : 0
+    }));
+  }
+
+  get cargasPoints(): string {
+    return this.chartPoints(this.cargasPorDia.map(day => day.cargas));
+  }
+
+  get disponibilidadPoints(): string {
+    return this.chartPoints(this.cargasPorDia.map(day => day.disponibilidad));
+  }
+
+  get silabosPorEstado(): { label: string; count: number; width: number; color: string }[] {
+    const statuses = [
+      { label: 'Pendientes', estado: 'PENDIENTE', color: 'status-purple' },
+      { label: 'Observados', estado: 'OBSERVADO', color: 'status-orange' },
+      { label: 'Aprobados', estado: 'APROBADO', color: 'status-green' }
+    ];
+    const counts = statuses.map(item => ({
+      ...item,
+      count: this.silabos.filter(s => s.estadoAprobacion === item.estado).length
+    }));
+    const maxCount = Math.max(...counts.map(item => item.count), 1);
+    return counts.map(item => ({ ...item, width: Math.round(item.count / maxCount * 100) }));
+  }
+
+  get reemplazosPorEstado(): { label: string; count: number; width: number; color: string }[] {
+    const statuses = [
+      { label: 'Por confirmar', estado: 'REGISTRADO', color: 'status-orange' },
+      { label: 'Confirmados', estado: 'CONFIRMADO', color: 'status-green' },
+      { label: 'Descartados', estado: 'DESCARTADO', color: 'status-purple' }
+    ];
+    const counts = statuses.map(item => ({
+      ...item,
+      count: this.reemplazos.filter(r => r.estado === item.estado).length
+    }));
+    const maxCount = Math.max(...counts.map(item => item.count), 1);
+    return counts.map(item => ({ ...item, width: Math.round(item.count / maxCount * 100) }));
+  }
+
+  get cargasDashboard(): CargaAcademica[] {
+    const query = this.busquedaDashboard.trim().toLocaleLowerCase();
+    return this.cargas
+      .filter(c => !query || [c.curso, c.docente, c.sede, c.seccion, c.cicloAcademico]
+        .some(value => value.toLocaleLowerCase().includes(query)))
+      .slice()
+      .sort((a, b) => b.id - a.id)
+      .slice(0, 5);
+  }
+
+  get cargasPorSede(): { nombre: string; count: number; width: number }[] {
+    const counts = new Map<string, number>();
+    this.cargas.filter(c => c.estado === 'ACTIVA').forEach(c => {
+      counts.set(c.sede, (counts.get(c.sede) ?? 0) + 1);
+    });
+    const rows = [...counts.entries()]
+      .map(([nombre, count]) => ({ nombre, count }))
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 4);
+    const maxCount = Math.max(...rows.map(row => row.count), 1);
+    return rows.map(row => ({ ...row, width: Math.round(row.count / maxCount * 100) }));
+  }
+
+  private chartPoints(values: number[]): string {
+    const maxCount = Math.max(...values, 1);
+    return values.map((value, index) => `${20 + index * 53},${128 - Math.round(value / maxCount * 96)}`).join(' ');
   }
 
   get docentesReemplazo() {
