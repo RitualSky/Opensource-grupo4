@@ -2,17 +2,18 @@ import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { CargaAcademicaComponent } from './features/carga-academica/carga-academica.component';
+import { ReporteCargaAcademicaComponent } from './features/reportes/reporte-carga-academica.component';
 import { CargaAcademicaService } from './core/services/carga-academica.service';
 import { CargaAcademica, Catalogos, Disponibilidad, ReemplazoContingencia, Silabo } from './core/models/carga-academica.model';
 import { LoadingService } from './core/services/loading.service';
 import { NotificationService } from './core/services/notification.service';
 
-type Modulo = 'inicio' | 'disponibilidad' | 'nueva' | 'consultar' | 'reemplazos' | 'silabos';
+type Modulo = 'inicio' | 'disponibilidad' | 'nueva' | 'consultar' | 'reemplazos' | 'silabos' | 'reportes';
 
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [CommonModule, FormsModule, CargaAcademicaComponent],
+  imports: [CommonModule, FormsModule, CargaAcademicaComponent, ReporteCargaAcademicaComponent],
   styleUrl: './app.component.css',
   template: `
     <div *ngIf="loading.loading()" class="loading-overlay" role="status" aria-live="polite" aria-label="Cargando, esperando respuesta del servidor">
@@ -57,6 +58,9 @@ type Modulo = 'inicio' | 'disponibilidad' | 'nueva' | 'consultar' | 'reemplazos'
           </button>
           <button type="button" class="nav-link" [class.active]="tab==='silabos'" (click)="navigate('silabos')">
             <span class="nav-icon">▧</span><span>Sílabos</span>
+          </button>
+          <button type="button" class="nav-link" [class.active]="tab==='reportes'" (click)="navigate('reportes')">
+            <span class="nav-icon">▥</span><span>Reportes</span>
           </button>
         </nav>
         <div class="sidebar-footer">
@@ -170,6 +174,7 @@ type Modulo = 'inicio' | 'disponibilidad' | 'nueva' | 'consultar' | 'reemplazos'
           </section>
 
           <app-carga-academica *ngIf="tab==='nueva'||tab==='consultar'" [modo]="tab==='consultar'?'consultar':'nueva'"/>
+          <app-reporte-carga-academica *ngIf="tab==='reportes'" />
 
           <section *ngIf="tab==='reemplazos'" class="card module-card">
             <div class="module-intro">
@@ -280,7 +285,8 @@ export class AppComponent implements OnInit {
       nueva: 'Nueva asignación de carga',
       consultar: 'Consulta de cargas académicas',
       reemplazos: 'Contingencias y reemplazos',
-      silabos: 'Gestión de sílabos'
+      silabos: 'Gestión de sílabos',
+      reportes: 'Reportes de carga académica'
     };
     return titles[this.tab];
   }
@@ -292,7 +298,8 @@ export class AppComponent implements OnInit {
       nueva: 'Programa cursos con docentes disponibles y especialidades compatibles.',
       consultar: 'Busca, revisa y actualiza las cargas académicas registradas.',
       reemplazos: 'Gestiona ausencias y confirma quién cubrirá cada clase.',
-      silabos: 'Revisa entregas, comunica observaciones y aprueba sílabos.'
+      silabos: 'Revisa entregas, comunica observaciones y aprueba sílabos.',
+      reportes: 'Analiza la distribución de cursos y horas por ciclo, sede y docente.'
     };
     return descriptions[this.tab];
   }
