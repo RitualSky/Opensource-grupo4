@@ -113,6 +113,12 @@ describe('EntraAuthService', () => {
     expect(logout).toHaveBeenCalled();
     await service.initialize();
     service.account.set(account);
+    await service.signOut();
+    expect(logout).toHaveBeenCalledWith({
+      account,
+      authority: `https://login.microsoftonline.com/${environment.entra.tenantId}`,
+      postLogoutRedirectUri: window.location.origin
+    });
     const acquire = spyOn(client, 'acquireTokenSilent')
       .and.resolveTo({ accessToken: 'access-token' } as AuthenticationResult);
     await expectAsync(service.acquireAccessToken()).toBeResolvedTo('access-token');
