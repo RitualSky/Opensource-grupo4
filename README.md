@@ -21,7 +21,7 @@ sistema están en [`docs/`](./docs/).
 |---|---|
 | Frontend | Angular 22, TypeScript, RxJS |
 | Backend | Java 25, Spring Boot 3.5 |
-| Persistencia | Spring Data JPA; H2 en archivo durante el desarrollo y PostgreSQL en producción |
+| Persistencia | Spring Data JPA y PostgreSQL; H2 en memoria solo para pruebas |
 | Contrato de API | REST sobre HTTP, con JSON |
 
 ## Requisitos
@@ -30,27 +30,30 @@ sistema están en [`docs/`](./docs/).
 - Maven 3.9 o posterior.
 - Node.js compatible con Angular 22: `^22.22.3`, `^24.15.0` o `>=26.0.0`.
 - npm, incluido con Node.js.
-- PostgreSQL 15 o compatible, solo si se ejecuta con el perfil `prod`.
+- Docker Desktop con PostgreSQL mediante Compose, o PostgreSQL 15 o compatible.
 - Chrome o un navegador Chromium compatible para ejecutar las pruebas del
   frontend con Karma.
 
 ## Inicio rápido
 
-Inicia el backend en una terminal, desde la raíz del repositorio:
+Inicia PostgreSQL en Docker desde la raíz del repositorio:
+
+```powershell
+docker compose up -d postgres
+```
+
+Luego inicia el backend:
 
 ```powershell
 cd backend
 mvn spring-boot:run
 ```
 
-El perfil `dev` se activa por defecto y utiliza una base H2 local en
-`backend/data/carga_academica.mv.db`; no necesitas instalar un servidor de base
-de datos. Los registros permanecen después de reiniciar el backend y los datos
-de ejemplo se insertan solo cuando las tablas están vacías. La API queda
-disponible en `http://localhost:8080`. La consola de H2 está en
-`http://localhost:8080/h2-console` (usuario `sa`, sin contraseña; JDBC URL
-`jdbc:h2:file:./data/carga_academica;MODE=PostgreSQL`).
-La interfaz de Swagger está en `http://localhost:8080/swagger-ui.html`.
+El perfil `dev` se activa por defecto y guarda los datos en PostgreSQL
+(`localhost:5432/mi_bd`). El esquema y los datos de ejemplo se inicializan al
+arrancar; los registros creados por la aplicación permanecen en el volumen
+`pgdata`, incluso al reiniciar los contenedores. La API queda disponible en
+`http://localhost:8080` y Swagger en `http://localhost:8080/swagger-ui.html`.
 
 En una segunda terminal, inicia el frontend:
 
@@ -63,16 +66,70 @@ npm start
 La aplicación web estará en `http://localhost:4200`. La URL base de la API se
 configura en [`frontend/src/environments/environment.ts`](./frontend/src/environments/environment.ts).
 
+## Inicio con Docker Compose
+
+Con Docker Desktop en modo Linux containers y la virtualización habilitada,
+desde la raíz del repositorio ejecuta:
+
+```powershell
+docker compose up --build -d
+```
+
+La aplicación queda en `http://localhost:4200`, la API en
+`http://localhost:8080` y PostgreSQL en `localhost:5432`. Compose crea la base
+`mi_bd` con el usuario `postgres` y la contraseña local predeterminada
+`secret_2025`; puedes cambiarlos con las variables `POSTGRES_DB`,
+`POSTGRES_USER` y `POSTGRES_PASSWORD`. El backend usa el perfil `prod` y prepara
+el esquema y los datos de ejemplo al iniciar una base vacía.
+
+Para detener los contenedores sin borrar la base de datos, ejecuta
+`docker compose down`. Los datos persisten en el volumen `pgdata`.
+
+### Comprobar que los datos se guardan en PostgreSQL
+
+Desde la raíz del repositorio, verifica que PostgreSQL esté activo:
+
+```powershell
+docker compose ps
+```
+
+El servicio `postgres` debe aparecer como `Up` y, cuando termine de iniciar,
+como `healthy`. Comprueba a qué base estás conectado:
+
+```powershell
+docker compose exec postgres psql -U postgres -d mi_bd -c "SELECT current_database(), current_user;"
+```
+
+Consulta las cargas guardadas:
+
+```powershell
+docker compose exec postgres psql -U postgres -d mi_bd -c "SELECT id, ciclo_academico, docente_id, curso_id, estado FROM cargas_academicas ORDER BY id DESC LIMIT 10;"
+```
+
+Para comprobar una escritura nueva, registra una carga desde la aplicación y
+vuelve a ejecutar la consulta: debe aparecer una fila con su nuevo `id`.
+También puedes revisar el total de registros:
+
+```powershell
+docker compose exec postgres psql -U postgres -d mi_bd -c "SELECT COUNT(*) AS total_cargas FROM cargas_academicas;"
+```
+
+`docker compose down` conserva los datos. **No uses `docker compose down -v`**
+si quieres conservarlos: la opción `-v` elimina el volumen `pgdata`.
+
 ## Autenticación con Microsoft Entra ID
 
 La aplicación muestra la puerta de inicio de sesión antes de cargar las vistas.
-El frontend obtiene un access token delegado con MSAL y Spring valida su firma,
-tenant, audiencia y scope `access_as_user` antes de permitir cualquier ruta
-`/api/**`.
+El frontend ofrece dos flujos: cuentas institucionales, usando el tenant
+configurado, y cuentas personales de Microsoft (por ejemplo, `@outlook.com` y
+`@hotmail.com`), usando la autoridad `consumers`. Spring valida la firma,
+audiencia y scope `access_as_user`, y solo acepta tokens emitidos por el tenant
+institucional configurado o por el tenant de cuentas personales; no acepta
+otros tenants empresariales antes de permitir cualquier ruta `/api/**`.
 
-Configura la app registration de Entra con la plataforma **Single-page
-application (SPA)** y agrega `http://localhost:4200` como redirect URI. Expón
-también el scope de API
+Configura la app registration de Entra con tipos de cuenta que incluyan cuentas
+personales de Microsoft y con la plataforma **Single-page application (SPA)**;
+agrega `http://localhost:4200` como redirect URI. Expón también el scope de API
 `api://59385a6b-54e6-4a8e-95ca-fb6ac125c9c3/access_as_user` y otorga el
 consentimiento requerido. El scope y los identificadores públicos se configuran
 en [`frontend/src/environments/environment.ts`](./frontend/src/environments/environment.ts).
@@ -84,8 +141,10 @@ está en `null` o `1`, Entra puede emitir tokens v1 que el backend rechazará.
 Después de cambiarlo, cierra sesión y vuelve a entrar para obtener un token
 nuevo.
 
-El backend usa el tenant y la audiencia configurados en `application.yml`. Para
-otros entornos, configura las variables antes de iniciar Spring:
+El backend usa el tenant institucional y la audiencia configurados en
+`application.yml`; la validación también permite el emisor reservado para
+cuentas personales de Microsoft. Para otros entornos, configura las variables
+antes de iniciar Spring:
 
 ```powershell
 $env:ENTRA_TENANT_ID = "c80093b0-33d2-460d-bb11-7ce775fd3199"
@@ -98,9 +157,10 @@ el origen de cada despliegue en Entra y en `CORS_ALLOWED_ORIGINS`.
 
 ## Ejecutar con PostgreSQL
 
-1. Crea una base de datos PostgreSQL y prepara sus tablas usando
-   [`backend/src/main/resources/schema.sql`](./backend/src/main/resources/schema.sql).
-2. Configura las variables de entorno y activa el perfil `prod`:
+El perfil `dev` ya usa PostgreSQL por defecto con la configuración de Compose.
+Para conectar el perfil `prod` a otra instancia, prepara el esquema con
+[`backend/src/main/resources/schema.sql`](./backend/src/main/resources/schema.sql)
+y configura las variables de entorno:
 
 ```powershell
 $env:DB_URL = "jdbc:postgresql://localhost:5432/carga_academica"
@@ -160,62 +220,24 @@ npm test -- --watch=false
 Karma ejecuta las pruebas en modo headless; asegúrate de tener disponible
 Chrome o configura un navegador Chromium compatible.
 
-## Despliegue en Azure con GitHub Actions
+## Análisis SonarCloud con GitHub Actions
 
-El workflow [`deploy-azure.yml`](./.github/workflows/deploy-azure.yml) se
-ejecuta en pull requests hacia `master` y en cada push a `master`. Construye
-ambas aplicaciones, ejecuta sus pruebas y espera a que SonarCloud apruebe el
-quality gate. El despliegue de ambos App Service solo se ejecuta en `master`
-y únicamente si todos esos pasos pasan.
+El workflow [`deploy-azure.yml`](./.github/workflows/deploy-azure.yml) ejecuta
+las pruebas del backend y frontend, y analiza el repositorio en SonarCloud en
+pull requests hacia `master` y en cada push a `master`. Espera el resultado del
+quality gate y no realiza despliegues.
 
-### Checklist de configuración
+En **Settings → Secrets and variables → Actions** del repositorio configura:
 
-1. En SonarCloud, crea o vincula el proyecto del repositorio y confirma que
-   exista un quality gate configurado. El análisis del workflow usa
-   [`sonar-project.properties`](./sonar-project.properties), incluyendo
-   cobertura JaCoCo y LCOV.
-2. En **Settings → Secrets and variables → Actions** del repositorio, agrega:
+| Tipo | Nombre | Valor |
+|---|---|---|
+| Secret | `SONAR_TOKEN` | Token de SonarCloud |
+| Variable | `SONAR_ORGANIZATION` | Clave de organización de SonarCloud |
+| Variable | `SONAR_PROJECT_KEY` | Clave del proyecto de SonarCloud |
 
-   **Secrets**
-
-   | Nombre | Valor |
-   |---|---|
-   | `SONAR_TOKEN` | Token de SonarCloud |
-   | `AZURE_WEBAPP_PUBLISH_PROFILE_BACKEND` | Publish profile descargado del App Service Java |
-   | `AZURE_WEBAPP_PUBLISH_PROFILE_FRONTEND` | Publish profile descargado del App Service Node |
-
-   **Variables**
-
-   | Nombre | Valor |
-   |---|---|
-   | `SONAR_ORGANIZATION` | Clave de organización de SonarCloud |
-   | `SONAR_PROJECT_KEY` | Clave del proyecto de SonarCloud |
-   | `AZURE_WEBAPP_NAME_BACKEND` | Nombre del App Service Java |
-   | `AZURE_WEBAPP_NAME_FRONTEND` | Nombre del App Service Node |
-   | `BACKEND_API_URL` | URL HTTPS de la API, por ejemplo `https://mi-api.azurewebsites.net/api/v1` |
-
-3. Configura el App Service **Java** para usar Java 25 y agrega estas variables
-   de aplicación: `SPRING_PROFILES_ACTIVE=prod`, `DB_URL`, `DB_USERNAME`,
-   `DB_PASSWORD`, `ENTRA_TENANT_ID`, `ENTRA_API_AUDIENCE`, `ENTRA_API_SCOPE`
-   y `CORS_ALLOWED_ORIGINS` (el origen HTTPS del App Service frontend). Configura
-   el comando de inicio como
-   `java -jar /home/site/wwwroot/carga-academica-1.0.0.jar`. La base de datos
-   PostgreSQL debe existir y tener el esquema preparado antes de iniciar la API.
-4. Configura el App Service **Node** con un runtime Node compatible y el comando
-   de inicio `pm2 serve /home/site/wwwroot --no-daemon --spa` para servir los
-   archivos Angular y resolver rutas de la SPA. El frontend se construye con
-   `BACKEND_API_URL`, así que su valor debe ser la URL pública de la API.
-5. Registra el origen HTTPS del frontend como redirect URI de tipo SPA en
-   Microsoft Entra ID. Verifica también que `CORS_ALLOWED_ORIGINS` en el backend
-   contenga ese mismo origen.
-6. En **Settings → Branches**, protege `master` y marca como requerido el check
-   **Build, tests, and SonarCloud quality gate**. Así SonarCloud pasa antes del
-   merge; después del merge el workflow repite las verificaciones y despliega
-   ambas aplicaciones solo si el quality gate está aprobado.
-
-Los publish profiles y las credenciales de base de datos son secretos: no los
-guardes en el repositorio. Si Azure no ofrece Java 25 para el App Service
-existente, será necesario desplegar el backend como contenedor con Java 25.
+El análisis usa [`sonar-project.properties`](./sonar-project.properties), con
+los reportes de cobertura JaCoCo y LCOV. Para bloquear merges sin aprobación,
+protege `master` y exige el check **Tests and SonarCloud quality gate**.
 
 ## Estructura del repositorio
 

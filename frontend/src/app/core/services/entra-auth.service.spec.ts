@@ -1,4 +1,5 @@
 import { AccountInfo, AuthenticationResult, InteractionRequiredAuthError, PublicClientApplication } from '@azure/msal-browser';
+import { environment } from '../../../environments/environment';
 import { EntraAuthService } from './entra-auth.service';
 
 describe('EntraAuthService', () => {
@@ -16,6 +17,11 @@ describe('EntraAuthService', () => {
   beforeEach(() => {
     service = new EntraAuthService();
     client = service['client'];
+  });
+
+  it('keeps the configured institutional authority as the default', () => {
+    expect(client.getConfiguration().auth.authority)
+      .toBe(`https://login.microsoftonline.com/${environment.entra.tenantId}`);
   });
 
   it('initializes with redirect and active accounts, or reports unauthenticated', async () => {
@@ -72,12 +78,21 @@ describe('EntraAuthService', () => {
     expect(broken.errorMessage()).toBe('MSAL no disponible');
   });
 
-  it('starts sign-in and records failures, including non-Error values', async () => {
+  it('uses separate institutional and personal authorities and records failures', async () => {
     spyOn(client, 'initialize').and.resolveTo();
     const login = spyOn(client, 'loginRedirect').and.resolveTo();
     await service.signIn();
-    expect(login).toHaveBeenCalled();
+    expect(login).toHaveBeenCalledOnceWith({
+      scopes: [environment.entra.apiScope],
+      authority: `https://login.microsoftonline.com/${environment.entra.tenantId}`
+    });
     expect(service.status()).toBe('loading');
+
+    await service.signIn('personal');
+    expect(login).toHaveBeenCalledWith({
+      scopes: [environment.entra.apiScope],
+      authority: 'https://login.microsoftonline.com/consumers'
+    });
 
     const failed = new EntraAuthService();
     spyOn(failed['client'], 'initialize').and.resolveTo();
@@ -98,8 +113,32 @@ describe('EntraAuthService', () => {
     expect(logout).toHaveBeenCalled();
     await service.initialize();
     service.account.set(account);
-    spyOn(client, 'acquireTokenSilent').and.resolveTo({ accessToken: 'access-token' } as AuthenticationResult);
+    await service.signOut();
+    expect(logout).toHaveBeenCalledWith({
+      account,
+      authority: `https://login.microsoftonline.com/${environment.entra.tenantId}`,
+      postLogoutRedirectUri: window.location.origin
+    });
+    const acquire = spyOn(client, 'acquireTokenSilent')
+      .and.resolveTo({ accessToken: 'access-token' } as AuthenticationResult);
     await expectAsync(service.acquireAccessToken()).toBeResolvedTo('access-token');
+    expect(acquire).toHaveBeenCalledOnceWith({
+      scopes: [environment.entra.apiScope],
+      account,
+      authority: `https://login.microsoftonline.com/${environment.entra.tenantId}`
+    });
+
+    const personalAccount = {
+      ...account,
+      tenantId: '9188040d-6c67-4c5b-b112-36a304b66dad'
+    };
+    service.account.set(personalAccount);
+    await expectAsync(service.acquireAccessToken()).toBeResolvedTo('access-token');
+    expect(acquire).toHaveBeenCalledWith({
+      scopes: [environment.entra.apiScope],
+      account: personalAccount,
+      authority: 'https://login.microsoftonline.com/consumers'
+    });
   });
 
   it('requires an account and redirects when silent token acquisition needs interaction', async () => {
