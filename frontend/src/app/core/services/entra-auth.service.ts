@@ -8,9 +8,12 @@ import {
 import { environment } from '../../../environments/environment';
 
 export type EntraAuthStatus = 'loading' | 'unauthenticated' | 'authenticated' | 'error';
+export type EntraAccountType = 'institutional' | 'personal';
 
 @Injectable({ providedIn: 'root' })
 export class EntraAuthService {
+  private static readonly personalMicrosoftTenantId = '9188040d-6c67-4c5b-b112-36a304b66dad';
+
   private readonly client = new PublicClientApplication({
     auth: {
       clientId: environment.entra.clientId,
@@ -66,7 +69,7 @@ export class EntraAuthService {
     }
   }
 
-  async signIn(): Promise<void> {
+  async signIn(accountType: EntraAccountType = 'institutional'): Promise<void> {
     this.errorMessage.set('');
     this.status.set('loading');
 
@@ -76,15 +79,22 @@ export class EntraAuthService {
         this.initialized = true;
       }
 
-      await this.client.loginRedirect({ scopes: [environment.entra.apiScope] });
+      await this.client.loginRedirect({
+        scopes: [environment.entra.apiScope],
+        authority: accountType === 'personal'
+          ? 'https://login.microsoftonline.com/consumers'
+          : `https://login.microsoftonline.com/${environment.entra.tenantId}`
+      });
     } catch (error) {
       this.reportError(error);
     }
   }
 
   async signOut(): Promise<void> {
+    const account = this.account();
     await this.client.logoutRedirect({
-      account: this.account() ?? undefined,
+      account: account ?? undefined,
+      authority: account ? this.authorityForAccount(account) : undefined,
       postLogoutRedirectUri: window.location.origin
     });
   }
@@ -98,19 +108,27 @@ export class EntraAuthService {
     try {
       const result = await this.client.acquireTokenSilent({
         scopes: [environment.entra.apiScope],
-        account
+        account,
+        authority: this.authorityForAccount(account)
       });
       return result.accessToken;
     } catch (error) {
       if (error instanceof InteractionRequiredAuthError) {
         await this.client.acquireTokenRedirect({
           scopes: [environment.entra.apiScope],
-          account
+          account,
+          authority: this.authorityForAccount(account)
         });
         throw new Error('Se requiere iniciar sesión nuevamente para continuar.');
       }
       throw error;
     }
+  }
+
+  private authorityForAccount(account: AccountInfo): string {
+    return account.tenantId.toLowerCase() === EntraAuthService.personalMicrosoftTenantId
+      ? 'https://login.microsoftonline.com/consumers'
+      : `https://login.microsoftonline.com/${environment.entra.tenantId}`;
   }
 
   private reportError(error: unknown): void {

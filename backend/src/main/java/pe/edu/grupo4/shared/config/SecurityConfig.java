@@ -36,11 +36,11 @@ public class SecurityConfig {
             @Value("${app.entra.tenant-id}") String tenantId,
             @Value("${app.entra.api-audience}") String apiAudience,
             @Value("${app.entra.api-scope}") String apiScope) {
-        String issuer = "https://login.microsoftonline.com/" + tenantId + "/v2.0";
-        String jwkSetUri = "https://login.microsoftonline.com/" + tenantId + "/discovery/v2.0/keys";
+        String jwkSetUri = "https://login.microsoftonline.com/common/discovery/v2.0/keys";
         NimbusJwtDecoder decoder = NimbusJwtDecoder.withJwkSetUri(jwkSetUri).build();
-        OAuth2TokenValidator<Jwt> issuerValidator = JwtValidators.createDefaultWithIssuer(issuer);
+        OAuth2TokenValidator<Jwt> issuerValidator = new EntraIssuerValidator(tenantId);
         decoder.setJwtValidator(new DelegatingOAuth2TokenValidator<>(
+                JwtValidators.createDefault(),
                 issuerValidator,
                 new EntraAudienceValidator(apiAudience),
                 new EntraScopeValidator(apiScope)));

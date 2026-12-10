@@ -120,13 +120,16 @@ si quieres conservarlos: la opción `-v` elimina el volumen `pgdata`.
 ## Autenticación con Microsoft Entra ID
 
 La aplicación muestra la puerta de inicio de sesión antes de cargar las vistas.
-El frontend obtiene un access token delegado con MSAL y Spring valida su firma,
-tenant, audiencia y scope `access_as_user` antes de permitir cualquier ruta
-`/api/**`.
+El frontend ofrece dos flujos: cuentas institucionales, usando el tenant
+configurado, y cuentas personales de Microsoft (por ejemplo, `@outlook.com` y
+`@hotmail.com`), usando la autoridad `consumers`. Spring valida la firma,
+audiencia y scope `access_as_user`, y solo acepta tokens emitidos por el tenant
+institucional configurado o por el tenant de cuentas personales; no acepta
+otros tenants empresariales antes de permitir cualquier ruta `/api/**`.
 
-Configura la app registration de Entra con la plataforma **Single-page
-application (SPA)** y agrega `http://localhost:4200` como redirect URI. Expón
-también el scope de API
+Configura la app registration de Entra con tipos de cuenta que incluyan cuentas
+personales de Microsoft y con la plataforma **Single-page application (SPA)**;
+agrega `http://localhost:4200` como redirect URI. Expón también el scope de API
 `api://59385a6b-54e6-4a8e-95ca-fb6ac125c9c3/access_as_user` y otorga el
 consentimiento requerido. El scope y los identificadores públicos se configuran
 en [`frontend/src/environments/environment.ts`](./frontend/src/environments/environment.ts).
@@ -138,8 +141,10 @@ está en `null` o `1`, Entra puede emitir tokens v1 que el backend rechazará.
 Después de cambiarlo, cierra sesión y vuelve a entrar para obtener un token
 nuevo.
 
-El backend usa el tenant y la audiencia configurados en `application.yml`. Para
-otros entornos, configura las variables antes de iniciar Spring:
+El backend usa el tenant institucional y la audiencia configurados en
+`application.yml`; la validación también permite el emisor reservado para
+cuentas personales de Microsoft. Para otros entornos, configura las variables
+antes de iniciar Spring:
 
 ```powershell
 $env:ENTRA_TENANT_ID = "c80093b0-33d2-460d-bb11-7ce775fd3199"

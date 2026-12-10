@@ -99,13 +99,15 @@
       </ng-container>
       <div *ngIf="auth.status()==='unauthenticated'">
         <h1 id="auth-title-login">Iniciar sesión</h1>
-        <p>Inicia sesión con tu cuenta institucional para acceder al sistema.</p>
-        <button type="button" (click)="auth.signIn()">Iniciar sesión con Microsoft</button>
+        <p>Elige el tipo de cuenta Microsoft con el que deseas acceder.</p>
+        <button type="button" (click)="auth.signIn('institutional')">Iniciar sesión con cuenta UPC</button>
+        <button type="button" (click)="auth.signIn('personal')">Iniciar sesión con cuenta personal (Outlook)</button>
       </div>
       <div *ngIf="auth.status()==='error'">
         <h1 id="auth-title-error">No se pudo iniciar sesión</h1>
         <p class="auth-error" role="alert">{{auth.errorMessage()}}</p>
-        <button type="button" (click)="auth.signIn()">Reintentar</button>
+        <button type="button" (click)="auth.signIn('institutional')">Reintentar con cuenta UPC</button>
+        <button type="button" (click)="auth.signIn('personal')">Reintentar con cuenta personal (Outlook)</button>
       </div>
     </section>
   </main>
