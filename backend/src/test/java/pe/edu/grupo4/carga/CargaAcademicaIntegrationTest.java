@@ -4,22 +4,36 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.test.web.servlet.MockMvc;
 
+import javax.sql.DataSource;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest
 @AutoConfigureMockMvc
+@ActiveProfiles("test")
+@Transactional
 class CargaAcademicaIntegrationTest {
     @Autowired
     MockMvc mvc;
+
+    @Autowired
+    DataSource dataSource;
 
     private static final String BODY = """
             {"cicloAcademico":"2026-2","docenteId":1,"cursoId":1,"seccion":"A",
@@ -89,5 +103,74 @@ class CargaAcademicaIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$").isArray())
                 .andExpect(jsonPath("$.length()").value(3));
+    }
+
+    @Test
+    void createsUpdatesAndDeletesAdditionalEndpoints() throws Exception {
+        mvc.perform(post("/api/v1/disponibilidades")
+                        .with(jwt())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"docenteId\":1,\"diaSemana\":\"TUESDAY\",\"horaInicio\":\"08:00\",\"horaFin\":\"12:00\",\"sedeId\":1}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.docente").value("Ana Torres"));
+
+        mvc.perform(post("/api/v1/silabos")
+                        .with(jwt())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"cicloAcademico\":\"2026-2\",\"cursoId\":1,\"docenteId\":1,\"version\":\"v1\",\"urlDocumento\":\"http://example.test/v1\",\"observaciones\":\"Inicial\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.estadoAprobacion").value("PENDIENTE"));
+
+        mvc.perform(put("/api/v1/silabos/1/estado")
+                        .with(jwt())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"estado\":\"APROBADO\",\"observaciones\":\"Cumple\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.estadoAprobacion").value("APROBADO"));
+
+        mvc.perform(post("/api/v1/cargas-academicas")
+                        .with(jwt())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(BODY))
+                .andExpect(status().isCreated());
+
+        mvc.perform(post("/api/v1/reemplazos")
+                        .with(jwt())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"cargaId\":4,\"docenteReemplazoId\":5,\"fecha\":\"2026-12-10\",\"motivo\":\"Contingencia\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.estado").value("REGISTRADO"));
+
+        mvc.perform(put("/api/v1/reemplazos/1/confirmar").with(jwt()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.estado").value("CONFIRMADO"));
+
+        mvc.perform(get("/api/v1/reportes/carga-academica")
+                        .param("ciclo", "2026-2")
+                        .with(jwt()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$").isArray());
+
+        mvc.perform(delete("/api/v1/disponibilidades/1").with(jwt()))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void initializationScriptsCanRunAgainWithoutDuplicatingSeedData() {
+        new ResourceDatabasePopulator(
+                new ClassPathResource("schema.sql"),
+                new ClassPathResource("data.sql"))
+                .execute(dataSource);
+
+        assertEquals(4, countRows("sedes"));
+        assertEquals(8, countRows("docentes"));
+        assertEquals(4, countRows("cursos"));
+        assertEquals(8, countRows("disponibilidades_docente"));
+        assertEquals(3, countRows("silabos"));
+    }
+
+    private int countRows(String table) {
+        return new org.springframework.jdbc.core.JdbcTemplate(dataSource)
+                .queryForObject("SELECT COUNT(*) FROM " + table, Integer.class);
     }
 }

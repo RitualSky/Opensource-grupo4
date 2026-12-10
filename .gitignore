@@ -4,6 +4,9 @@
 **/dist/
 **/coverage/
 *.log
+**/data/carga_academica.mv.db
+**/data/carga_academica.lock.db
+**/data/carga_academica.trace.db
 
 .angular/
 node_modules/

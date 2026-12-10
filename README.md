@@ -21,7 +21,7 @@ sistema están en [`docs/`](./docs/).
 |---|---|
 | Frontend | Angular 22, TypeScript, RxJS |
 | Backend | Java 25, Spring Boot 3.5 |
-| Persistencia | Spring Data JPA; H2 en desarrollo y PostgreSQL en producción |
+| Persistencia | Spring Data JPA; H2 en archivo durante el desarrollo y PostgreSQL en producción |
 | Contrato de API | REST sobre HTTP, con JSON |
 
 ## Requisitos
@@ -43,9 +43,13 @@ cd backend
 mvn spring-boot:run
 ```
 
-El perfil `dev` se activa por defecto y utiliza H2 en memoria con datos de
-desarrollo. La API queda disponible en `http://localhost:8080`. La consola de
-H2 está en `http://localhost:8080/h2-console` (usuario `sa`, sin contraseña).
+El perfil `dev` se activa por defecto y utiliza una base H2 local en
+`backend/data/carga_academica.mv.db`; no necesitas instalar un servidor de base
+de datos. Los registros permanecen después de reiniciar el backend y los datos
+de ejemplo se insertan solo cuando las tablas están vacías. La API queda
+disponible en `http://localhost:8080`. La consola de H2 está en
+`http://localhost:8080/h2-console` (usuario `sa`, sin contraseña; JDBC URL
+`jdbc:h2:file:./data/carga_academica;MODE=PostgreSQL`).
 La interfaz de Swagger está en `http://localhost:8080/swagger-ui.html`.
 
 En una segunda terminal, inicia el frontend:
