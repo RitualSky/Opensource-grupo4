@@ -34,7 +34,12 @@ module.exports = function (config) {
     client: { clearContext: false },
     coverageReporter: {
       dir: path.join(__dirname, 'coverage'),
-      reports: ['html', 'text-summary', 'lcovonly'],
+      subdir: '.',
+      reporters: [
+        { type: 'html' },
+        { type: 'text-summary' },
+        { type: 'lcovonly', file: 'lcov.info' }
+      ],
       check: {
         global: {
           statements: 100,
