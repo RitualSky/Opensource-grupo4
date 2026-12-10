@@ -20,6 +20,8 @@ import java.time.LocalTime;
 import java.util.List;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -63,6 +65,37 @@ class CargaAcademicaControllerTest {
                         .contentType("application/json")
                         .content(BODY))
                 .andExpect(status().isCreated());
+    }
+
+    @Test
+    void updatesAndAnnulsAnAssignment() throws Exception {
+        when(service.actualizar(eq(1L), any())).thenReturn(response());
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/api/v1/cargas-academicas/1")
+                        .with(jwt())
+                        .contentType("application/json")
+                        .content(BODY))
+                .andExpect(status().isOk());
+
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete("/api/v1/cargas-academicas/1")
+                        .with(jwt()))
+                .andExpect(status().isNoContent());
+        verify(service).anular(1L);
+    }
+
+    @Test
+    void handlesIllegalArgumentsAndUnexpectedServiceErrors() throws Exception {
+        when(service.crear(any())).thenThrow(new IllegalArgumentException("Horario inválido"));
+        mvc.perform(post("/api/v1/cargas-academicas")
+                        .with(jwt())
+                        .contentType("application/json")
+                        .content(BODY))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Horario inválido"));
+
+        when(service.obtener(91L)).thenThrow(new IllegalStateException("Fallo inesperado"));
+        mvc.perform(get("/api/v1/cargas-academicas/91").with(jwt()))
+                .andExpect(status().isInternalServerError())
+                .andExpect(jsonPath("$.message").value("Error interno del servidor"));
     }
 
     @Test

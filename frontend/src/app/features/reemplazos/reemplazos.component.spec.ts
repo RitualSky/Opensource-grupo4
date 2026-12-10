@@ -72,4 +72,23 @@ describe('ReemplazosComponent', () => {
     expect(component.diaLabel('OTHER')).toBe('OTHER');
     expect(component.estadoReemplazo('CONFIRMADO')).toBe('Confirmado');
   });
+
+  it('handles missing course metadata and exposes load errors', () => {
+    api.catalogos.and.returnValue(throwError(() => ({})));
+    const fixture = TestBed.createComponent(ReemplazosComponent);
+    const component = fixture.componentInstance;
+    const carga = { id: 1, docenteId: 2, cursoId: 4 } as never;
+    expect(component.docentesReemplazo([], { docentes: [], cursos: [], sedes: [], ciclos: [] })).toEqual([]);
+    expect(component.docentesReemplazo([carga], { docentes: [], cursos: [], sedes: [], ciclos: [] })).toEqual([]);
+    let errorMessage = '';
+    component.estado$.subscribe(state => {
+      if (state.tipo === 'error') errorMessage = state.mensaje;
+    });
+    expect(errorMessage).toBe('No se pudieron cargar los reemplazos.');
+
+    api.catalogos.and.returnValue(of({ docentes: [], cursos: [], sedes: [], ciclos: [] }));
+    const loaded = TestBed.createComponent(ReemplazosComponent).componentInstance;
+    loaded.estado$.subscribe();
+    expect(api.list).toHaveBeenCalled();
+  });
 });

@@ -96,6 +96,9 @@ class CargaAcademicaIntegrationTest {
         mvc.perform(get("/api/v1/disponibilidades").with(jwt()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$").isArray());
+        mvc.perform(get("/api/v1/disponibilidades").param("docenteId", "1").with(jwt()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$").isArray());
         mvc.perform(get("/api/v1/reemplazos").with(jwt()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$").isArray());
@@ -103,6 +106,15 @@ class CargaAcademicaIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$").isArray())
                 .andExpect(jsonPath("$.length()").value(3));
+        mvc.perform(get("/api/v1/silabos").param("ciclo", "2026-2").with(jwt()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$").isArray());
+        mvc.perform(get("/api/v1/silabos").param("estado", "PENDIENTE").with(jwt()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$").isArray());
+        mvc.perform(get("/api/v1/silabos").param("ciclo", "otro").param("estado", "APROBADO").with(jwt()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$").isEmpty());
     }
 
     @Test
@@ -113,6 +125,21 @@ class CargaAcademicaIntegrationTest {
                         .content("{\"docenteId\":1,\"diaSemana\":\"TUESDAY\",\"horaInicio\":\"08:00\",\"horaFin\":\"12:00\",\"sedeId\":1}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.docente").value("Ana Torres"));
+        mvc.perform(post("/api/v1/disponibilidades")
+                        .with(jwt())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"docenteId\":1,\"diaSemana\":\"TUESDAY\",\"horaInicio\":\"12:00\",\"horaFin\":\"08:00\",\"sedeId\":1}"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(post("/api/v1/disponibilidades")
+                        .with(jwt())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"docenteId\":999,\"diaSemana\":\"TUESDAY\",\"horaInicio\":\"08:00\",\"horaFin\":\"12:00\",\"sedeId\":1}"))
+                .andExpect(status().isNotFound());
+        mvc.perform(post("/api/v1/disponibilidades")
+                        .with(jwt())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"docenteId\":1,\"diaSemana\":\"TUESDAY\",\"horaInicio\":\"08:00\",\"horaFin\":\"12:00\",\"sedeId\":999}"))
+                .andExpect(status().isNotFound());
 
         mvc.perform(post("/api/v1/silabos")
                         .with(jwt())
@@ -127,6 +154,21 @@ class CargaAcademicaIntegrationTest {
                         .content("{\"estado\":\"APROBADO\",\"observaciones\":\"Cumple\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.estadoAprobacion").value("APROBADO"));
+        mvc.perform(post("/api/v1/silabos")
+                        .with(jwt())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"cicloAcademico\":\"2026-2\",\"cursoId\":999,\"docenteId\":1,\"version\":\"v1\"}"))
+                .andExpect(status().isNotFound());
+        mvc.perform(post("/api/v1/silabos")
+                        .with(jwt())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"cicloAcademico\":\"2026-2\",\"cursoId\":1,\"docenteId\":999,\"version\":\"v1\"}"))
+                .andExpect(status().isNotFound());
+        mvc.perform(put("/api/v1/silabos/999/estado")
+                        .with(jwt())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"estado\":\"APROBADO\",\"observaciones\":\"Ok\"}"))
+                .andExpect(status().isNotFound());
 
         mvc.perform(post("/api/v1/cargas-academicas")
                         .with(jwt())
@@ -137,6 +179,21 @@ class CargaAcademicaIntegrationTest {
         mvc.perform(post("/api/v1/reemplazos")
                         .with(jwt())
                         .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"cargaId\":999,\"docenteReemplazoId\":5,\"fecha\":\"2026-12-10\",\"motivo\":\"Contingencia\"}"))
+                .andExpect(status().isNotFound());
+        mvc.perform(post("/api/v1/reemplazos")
+                        .with(jwt())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"cargaId\":4,\"docenteReemplazoId\":999,\"fecha\":\"2026-12-10\",\"motivo\":\"Contingencia\"}"))
+                .andExpect(status().isNotFound());
+        mvc.perform(post("/api/v1/reemplazos")
+                        .with(jwt())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"cargaId\":4,\"docenteReemplazoId\":2,\"fecha\":\"2026-12-10\",\"motivo\":\"Contingencia\"}"))
+                .andExpect(status().isConflict());
+        mvc.perform(post("/api/v1/reemplazos")
+                        .with(jwt())
+                        .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"cargaId\":4,\"docenteReemplazoId\":5,\"fecha\":\"2026-12-10\",\"motivo\":\"Contingencia\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.estado").value("REGISTRADO"));
@@ -144,6 +201,8 @@ class CargaAcademicaIntegrationTest {
         mvc.perform(put("/api/v1/reemplazos/1/confirmar").with(jwt()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.estado").value("CONFIRMADO"));
+        mvc.perform(put("/api/v1/reemplazos/999/confirmar").with(jwt()))
+                .andExpect(status().isNotFound());
 
         mvc.perform(get("/api/v1/reportes/carga-academica")
                         .param("ciclo", "2026-2")
@@ -153,6 +212,8 @@ class CargaAcademicaIntegrationTest {
 
         mvc.perform(delete("/api/v1/disponibilidades/1").with(jwt()))
                 .andExpect(status().isOk());
+        mvc.perform(delete("/api/v1/disponibilidades/999").with(jwt()))
+                .andExpect(status().isNotFound());
     }
 
     @Test

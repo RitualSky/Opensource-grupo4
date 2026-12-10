@@ -1,5 +1,6 @@
+import { SimpleChange } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { CargaAcademica, CargaAcademicaRequest, Catalogos } from '../../core/models/carga-academica.model';
 import { CargaAcademicaService } from '../../core/services/carga-academica.service';
 import { CargaAcademicaComponent } from './carga-academica.component';
@@ -143,5 +144,60 @@ describe('CargaAcademicaComponent', () => {
     fixture.componentInstance.anular(existingLoad);
 
     expect(fixture.componentInstance.seleccionada).toBeUndefined();
+  });
+
+  it('handles save failures and cancels edits without persisting', () => {
+    const fixture = TestBed.createComponent(CargaAcademicaComponent);
+    fixture.detectChanges();
+    const component = fixture.componentInstance;
+    api.save.and.returnValue(throwError(() => ({ message: 'No se pudo guardar' })));
+    component.guardar(request);
+    expect(api.save).toHaveBeenCalledOnceWith(request, undefined);
+    expect(fixture.nativeElement.textContent).not.toContain('No se pudo guardar');
+
+    component.modo = 'consultar';
+    component.seleccionar(existingLoad);
+    component.cancelarEdicion();
+    expect(component.seleccionada).toBeUndefined();
+    component.formularioAbierto = true;
+    component.cerrarFormulario();
+    expect(component.formularioAbierto).toBeFalse();
+    component.ngOnChanges({});
+    component.ngOnChanges({ modo: new SimpleChange('nueva', 'nueva', true) });
+  });
+
+  it('does not annul when confirmation is declined and reports removal errors', () => {
+    const fixture = TestBed.createComponent(CargaAcademicaComponent);
+    fixture.detectChanges();
+    const confirm = spyOn(window, 'confirm').and.returnValue(false);
+    fixture.componentInstance.anular(existingLoad);
+    expect(confirm).toHaveBeenCalled();
+    expect(api.remove).not.toHaveBeenCalled();
+
+    confirm.and.returnValue(true);
+    api.remove.and.returnValue(throwError(() => ({ message: 'No se pudo anular' })));
+    fixture.componentInstance.anular(existingLoad);
+    expect(api.remove).toHaveBeenCalledOnceWith(existingLoad.id);
+  });
+
+  it('reloads when mode changes and renders API failures', () => {
+    const fixture = TestBed.createComponent(CargaAcademicaComponent);
+    const component = fixture.componentInstance;
+    component.seleccionada = existingLoad;
+    component.formularioAbierto = true;
+    component.ngOnChanges({ modo: new SimpleChange('nueva', 'consultar', false) });
+    expect(component.seleccionada).toBeUndefined();
+    expect(component.formularioAbierto).toBeFalse();
+
+    api.catalogos.and.returnValue(throwError(() => ({ message: 'Catálogos no disponibles' })));
+    api.list.and.returnValue(throwError(() => ({})));
+    const failed = TestBed.createComponent(CargaAcademicaComponent);
+    failed.detectChanges();
+    expect(failed.nativeElement.textContent).toContain('Catálogos no disponibles');
+
+    api.catalogos.and.returnValue(throwError(() => ({})));
+    const fallback = TestBed.createComponent(CargaAcademicaComponent);
+    fallback.detectChanges();
+    expect(fallback.nativeElement.textContent).toContain('No se pudieron cargar las cargas académicas.');
   });
 });

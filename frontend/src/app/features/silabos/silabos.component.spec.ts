@@ -25,10 +25,16 @@ describe('SilabosComponent', () => {
   it('loads, filters and labels syllabi', () => {
     const fixture = TestBed.createComponent(SilabosComponent);
     const component = fixture.componentInstance;
-    fixture.detectChanges();
+    const pendingSyllabus = {
+      estadoAprobacion: 'PENDIENTE'
+    } as Silabo;
+    api.silabos.and.returnValues(of([]), of([pendingSyllabus]), of([]), of([pendingSyllabus]));
+    const pendingChanges: number[] = [];
+    component.pendientesChange.subscribe(count => pendingChanges.push(count));
+    component.estado$.subscribe();
     component.setFiltro('APROBADO');
-    fixture.detectChanges();
     expect(api.silabos).toHaveBeenCalledWith('2026-2', 'APROBADO');
+    expect(pendingChanges).toEqual([1, 1]);
     expect(component.estadoSilabo('APROBADO')).toBe('Aprobado');
     expect(component.estadoSilabo('OBSERVADO')).toBe('Requiere cambios');
     expect(component.estadoSilabo('PENDIENTE')).toBe('Pendiente de revisión');
@@ -47,14 +53,44 @@ describe('SilabosComponent', () => {
   });
 
   it('rejects empty observations and handles API failures', () => {
-    spyOn(window, 'prompt').and.returnValue('');
+    const prompt = spyOn(window, 'prompt').and.returnValue('');
     api.estadoSilabo.and.returnValue(throwError(() => ({ message: 'No se pudo actualizar' })));
     const fixture = TestBed.createComponent(SilabosComponent);
     const component = fixture.componentInstance;
     const silabo = { id: 1, observaciones: null } as never;
     component.observarSilabo(silabo);
     component.aprobarSilabo(silabo);
+    prompt.and.returnValue('Validar datos');
+    component.observarSilabo(silabo);
     expect(notifications.showError).toHaveBeenCalledWith('Escribe una observación para devolver el sílabo al docente.');
     expect(notifications.showError).toHaveBeenCalledWith('No se pudo actualizar');
+  });
+
+  it('supports syllabus search and cancelled observation prompts', () => {
+    spyOn(window, 'prompt').and.returnValue(null);
+    const fixture = TestBed.createComponent(SilabosComponent);
+    const component = fixture.componentInstance;
+    const syllabi = [
+      { curso: { nombre: 'Programación' }, docente: { nombres: 'Ana', apellidos: 'Torres' } },
+      { curso: { nombre: 'Gestión' }, docente: { nombres: 'Luis', apellidos: 'Mendoza' } },
+      {}
+    ] as never[];
+    expect(component.filtrarSilabos(syllabi)).toHaveSize(3);
+    component.busqueda = '  PROGRAMACIÓN ';
+    expect(component.filtrarSilabos(syllabi)).toHaveSize(1);
+    component.busqueda = 'mendoza';
+    expect(component.filtrarSilabos(syllabi)).toHaveSize(1);
+    component.observarSilabo({ id: 1 } as never);
+    expect(api.estadoSilabo).not.toHaveBeenCalled();
+  });
+
+  it('uses the fallback message when syllabus loading fails without a message', () => {
+    api.silabos.and.returnValue(throwError(() => ({})));
+    const fixture = TestBed.createComponent(SilabosComponent);
+    let errorMessage = '';
+    fixture.componentInstance.estado$.subscribe(state => {
+      if (state.tipo === 'error') errorMessage = state.mensaje;
+    });
+    expect(errorMessage).toBe('No se pudieron cargar los sílabos.');
   });
 });

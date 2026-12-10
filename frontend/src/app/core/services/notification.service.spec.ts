@@ -26,4 +26,44 @@ describe('NotificationService', () => {
     tick(1);
     expect(service.current()).toBeNull();
   }));
+
+  it('explains each recognized server failure and preserves unknown messages', () => {
+    const service = new NotificationService();
+    const messages = [
+      ['Error interno del servidor (HTTP 500).', 'Ocurrió un error inesperado'],
+      ['Cruce horario detectado', 'ya tiene otra clase'],
+      ['Fuera de disponibilidad', 'no tiene disponibilidad'],
+      ['Tiempo de traslado insuficiente', '60 minutos'],
+      ['Se excede el máximo de 20 horas semanales', 'supera el máximo'],
+      ['El servicio respondió con error', 'El servicio respondió con error']
+    ];
+
+    for (const [source, expected] of messages) {
+      service.showError(source);
+      expect(service.current()?.message).toContain(expected);
+    }
+
+    service.showError('No se pudo conectar con el API');
+    expect(service.current()?.message).toContain('Verifica que el backend');
+  });
+
+  it('clears and replaces active notification timers', fakeAsync(() => {
+    const service = new NotificationService();
+    service.showSuccess('Primera');
+    service.dismiss();
+    expect(service.current()).toBeNull();
+
+    service.showSuccess('Segunda');
+    tick(3000);
+    service.showError('Tercera');
+    tick(3000);
+    expect(service.current()?.message).toBe('Tercera');
+    service.dismiss();
+    tick(3000);
+    expect(service.current()).toBeNull();
+
+    service.showError('Última');
+    tick(6000);
+    expect(service.current()).toBeNull();
+  }));
 });

@@ -62,5 +62,10 @@ describe('AppComponent', () => {
     await Promise.resolve();
 
     expect(notifications.showError).toHaveBeenCalledWith('Sesión expirada');
+
+    auth.signOut.and.returnValue(Promise.reject('unknown error'));
+    fixture.componentInstance.cerrarSesion();
+    await Promise.resolve();
+    expect(notifications.showError).toHaveBeenCalledWith('No se pudo cerrar la sesión.');
   });
 });

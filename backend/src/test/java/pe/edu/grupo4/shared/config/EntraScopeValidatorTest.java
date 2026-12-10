@@ -28,4 +28,14 @@ class EntraScopeValidatorTest {
 
         assertTrue(validator.validate(token).hasErrors());
     }
+
+    @Test
+    void rejectsTokensWithoutScopeClaim() {
+        Jwt token = Jwt.withTokenValue("token")
+                .header("alg", "none")
+                .subject("user")
+                .build();
+
+        assertTrue(validator.validate(token).hasErrors());
+    }
 }
