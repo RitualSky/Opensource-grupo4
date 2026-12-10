@@ -17,60 +17,7 @@ interface CargaData {
   selector: 'app-carga-academica',
   standalone: true,
   imports: [CommonModule, CargaFormComponent, CargaListComponent],
-  template: `
-    <main class="shell">
-      <p class="workflow-note">{{modo==='nueva'?'Completa el formulario; el sistema validará disponibilidad, especialidad, cruces, traslado y horas semanales antes de guardar.':'Filtra por ciclo, sede o docente. Edita una asignación para corregirla o anúlala si ya no corresponde.'}}</p>
-      <ng-container *ngIf="estado$ | async as estado">
-        <p *ngIf="estado.tipo==='cargando'" class="empty-state" role="status">Cargando cargas académicas...</p>
-        <p *ngIf="estado.tipo==='error'" class="error-banner" role="alert">{{estado.mensaje}}</p>
-        <div *ngIf="modo==='nueva'" class="assignment-page-actions">
-          <button type="button" [disabled]="estado.tipo!=='exito'" (click)="abrirFormulario()">Registrar asignación</button>
-        </div>
-        <ng-container *ngIf="estado.tipo==='exito'">
-          <div
-            *ngIf="modo==='nueva'&&formularioAbierto"
-            class="assignment-modal-backdrop">
-            <section
-              class="assignment-modal"
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby="registro-carga-titulo"
-              tabindex="-1"
-              (keydown.escape)="cerrarFormulario()">
-              <div class="assignment-modal-header">
-                <h2 id="registro-carga-titulo">Registrar asignación</h2>
-                <button type="button" class="assignment-modal-close" aria-label="Cerrar formulario" autofocus (click)="cerrarFormulario()">×</button>
-              </div>
-              <app-carga-form
-                [catalogos]="estado.datos.catalogos"
-                [mostrarCancelar]="true"
-                [resetToken]="formResetToken"
-                (guardar)="guardar($event)"
-                (cancelar)="cerrarFormulario()">
-              </app-carga-form>
-            </section>
-          </div>
-          <app-carga-form
-            *ngIf="modo==='consultar'&&seleccionada"
-            [catalogos]="estado.datos.catalogos"
-            [editando]="seleccionada"
-            [resetToken]="formResetToken"
-            (guardar)="guardar($event)"
-            (cancelar)="cancelarEdicion()">
-          </app-carga-form>
-          <app-carga-list
-            [catalogos]="estado.datos.catalogos"
-            [cargas]="estado.datos.cargas"
-            [filtros]="filtros"
-            [mostrarAcciones]="modo==='consultar'"
-            (aplicarFiltros)="filtrar($event)"
-            (editar)="seleccionar($event)"
-            (anular)="anular($event)">
-          </app-carga-list>
-        </ng-container>
-      </ng-container>
-    </main>
-  `
+  templateUrl: './carga-academica.component.html'
 })
 export class CargaAcademicaComponent implements OnChanges {
   private readonly api = inject(CargaAcademicaService);
