@@ -1,0 +1,90 @@
+<section class="card module-card">
+  <div class="module-intro">
+    <p>Registra los días, horarios y sedes en los que cada docente puede dictar clases. Las asignaciones usarán esta información para validar horarios.</p>
+  </div>
+
+  <ng-container *ngIf="catalogos$ | async as catalogosEstado">
+    <p *ngIf="catalogosEstado.tipo==='cargando'" class="empty-state" role="status">Cargando docentes y sedes...</p>
+    <p *ngIf="catalogosEstado.tipo==='error'" class="error-banner" role="alert">{{catalogosEstado.mensaje}}</p>
+    <ng-container *ngIf="catalogosEstado.tipo==='exito'">
+      <div class="assignment-page-actions">
+        <button type="button" (click)="abrirFormulario()">Registrar disponibilidad</button>
+        <button type="button" class="secondary" (click)="buscarDisponibilidad()">Buscar</button>
+      </div>
+
+      <div class="form-grid availability-filter">
+        <label>Filtrar por docente
+          <select [(ngModel)]="docenteFiltroSeleccionado">
+            <option [ngValue]="null">Todos los docentes</option>
+            <option *ngFor="let d of catalogosEstado.datos.docentes" [ngValue]="d.id">{{d.nombre}}</option>
+          </select>
+        </label>
+      </div>
+
+      <div
+        *ngIf="formularioAbierto"
+        class="assignment-modal-backdrop"
+        (click)="cerrarFormulario()">
+        <section
+          class="assignment-modal"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="registro-disponibilidad-titulo"
+          tabindex="-1"
+          (click)="$event.stopPropagation()"
+          (keydown.escape)="cerrarFormulario()">
+          <div class="assignment-modal-header">
+            <h2 id="registro-disponibilidad-titulo">Registrar disponibilidad</h2>
+            <button type="button" class="assignment-modal-close" aria-label="Cerrar formulario" autofocus (click)="cerrarFormulario()">×</button>
+          </div>
+          <section class="card assignment-card">
+            <div class="form-grid">
+              <label>Docente
+                <select [(ngModel)]="disponibilidad.docenteId">
+                  <option [ngValue]="null">Selecciona un docente</option>
+                  <option *ngFor="let d of catalogosEstado.datos.docentes" [ngValue]="d.id">{{d.nombre}}</option>
+                </select>
+              </label>
+              <label>Día disponible
+                <select [(ngModel)]="disponibilidad.diaSemana">
+                  <option *ngFor="let d of dias" [value]="d.value">{{d.label}}</option>
+                </select>
+              </label>
+              <label>Sede
+                <select [(ngModel)]="disponibilidad.sedeId">
+                  <option [ngValue]="null">Selecciona una sede</option>
+                  <option *ngFor="let s of catalogosEstado.datos.sedes" [ngValue]="s.id">{{s.nombre}}</option>
+                </select>
+              </label>
+              <label>Desde <input type="time" [(ngModel)]="disponibilidad.horaInicio"></label>
+              <label>Hasta <input type="time" [(ngModel)]="disponibilidad.horaFin"></label>
+            </div>
+            <div class="form-actions">
+              <button type="button" (click)="guardarDisponibilidad()">Registrar disponibilidad</button>
+              <button type="button" class="secondary" (click)="cerrarFormulario()">Cancelar</button>
+            </div>
+          </section>
+        </section>
+      </div>
+    </ng-container>
+  </ng-container>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Docente</th><th>Día</th><th>Sede</th><th>Horario disponible</th><th>Acción</th></tr></thead>
+      <tbody>
+        <ng-container *ngIf="estado$ | async as estado">
+          <tr *ngIf="estado.tipo==='cargando'"><td colspan="5" class="empty-state">Cargando disponibilidades...</td></tr>
+          <tr *ngIf="estado.tipo==='error'"><td colspan="5" class="error-banner" role="alert">{{estado.mensaje}}</td></tr>
+          <ng-container *ngIf="estado.tipo==='exito'">
+            <tr *ngFor="let v of estado.datos">
+              <td>{{v.docente}}</td><td>{{diaLabel(v.diaSemana)}}</td><td>{{v.sede}}</td><td>{{v.horaInicio}}–{{v.horaFin}}</td>
+              <td><button class="danger" (click)="eliminarDisponibilidad(v)">Eliminar</button></td>
+            </tr>
+            <tr *ngIf="!estado.datos.length"><td colspan="5" class="empty-state">No hay horarios de disponibilidad registrados para este filtro.</td></tr>
+          </ng-container>
+        </ng-container>
+      </tbody>
+    </table>
+  </div>
+</section>

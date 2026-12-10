@@ -1,0 +1,110 @@
+<ng-container *ngIf="auth.status()==='authenticated'; else authenticationGate">
+  <div *ngIf="loading.loading()" class="loading-overlay" role="status" aria-live="polite" aria-label="Cargando, esperando respuesta del servidor">
+    <div class="loading-panel">
+      <div class="loading-logo-wrap"><img src="/assets/logo.jpg" alt="Logo de la UPC"></div>
+      <span>Procesando solicitud...</span>
+    </div>
+  </div>
+
+  <div *ngIf="notifications.current() as notification" class="toast"
+    [class.toast-error]="notification.type==='error'"
+    [class.toast-success]="notification.type==='success'"
+    [attr.role]="notification.type==='error'?'alert':'status'" aria-live="polite">
+    <span class="toast-icon" aria-hidden="true">{{notification.type==='error'?'!':'✓'}}</span>
+    <span class="toast-message">{{notification.message}}</span>
+    <button type="button" class="toast-close" aria-label="Cerrar notificación" (click)="notifications.dismiss()">×</button>
+  </div>
+
+  <div class="app-layout">
+    <aside class="app-sidebar">
+      <div class="sidebar-brand">
+        <img src="/assets/logo.jpg" alt="Logo UPC">
+        <div><strong>Académico</strong><span>Gestión académica</span></div>
+      </div>
+      <nav class="sidebar-nav" aria-label="Navegación principal">
+        <button type="button" class="nav-link" [class.active]="tab==='inicio'" (click)="navigate('inicio')">
+          <span class="nav-icon">⌂</span><span>Inicio</span>
+        </button>
+        <span class="nav-group">PROGRAMACIÓN</span>
+        <button type="button" class="nav-link" [class.active]="tab==='disponibilidad'" (click)="navigate('disponibilidad')">
+          <span class="nav-icon">◷</span><span>Disponibilidad</span>
+        </button>
+        <button type="button" class="nav-link" [class.active]="tab==='nueva'" (click)="navigate('nueva')">
+          <span class="nav-icon">＋</span><span>Nueva asignación</span>
+        </button>
+        <button type="button" class="nav-link" [class.active]="tab==='consultar'" (click)="navigate('consultar')">
+          <span class="nav-icon">▤</span><span>Cargas académicas</span>
+        </button>
+        <span class="nav-group">SEGUIMIENTO</span>
+        <button type="button" class="nav-link" [class.active]="tab==='reemplazos'" (click)="navigate('reemplazos')">
+          <span class="nav-icon">⇄</span><span>Reemplazos</span>
+        </button>
+        <button type="button" class="nav-link" [class.active]="tab==='silabos'" (click)="navigate('silabos')">
+          <span class="nav-icon">▧</span><span>Sílabos</span>
+        </button>
+      </nav>
+      <div class="sidebar-cycle-card">
+        <span class="cycle-card-icon" aria-hidden="true">✦</span>
+        <strong>Periodo académico</strong>
+        <span>Ciclo vigente 2026-2</span>
+        <button type="button" (click)="navigate('consultar')">Ver programación</button>
+      </div>
+    </aside>
+
+    <div class="main-panel">
+      <header class="portal-topbar">
+        <div *ngIf="tab==='inicio'" class="topbar-page-title">Panel académico</div>
+        <label *ngIf="tab==='inicio'" class="topbar-search">
+          <span aria-hidden="true">⌕</span>
+          <input [(ngModel)]="busquedaDashboard" aria-label="Buscar cargas" placeholder="Buscar curso, docente o sede">
+        </label>
+        <div class="topbar-actions">
+          <span class="cycle-label">ES <span aria-hidden="true">⌄</span></span>
+          <button type="button" class="topbar-notifications" aria-label="Ver sílabos pendientes" (click)="navigate('silabos')">
+            <span aria-hidden="true">♧</span><b *ngIf="silabosPendientes">{{silabosPendientes}}</b>
+          </button>
+          <div class="portal-user">
+            <span class="user-avatar">{{auth.initials}}</span>
+            <span class="user-name">{{auth.displayName}}<small>Cuenta Microsoft</small></span>
+            <button type="button" class="logout-button" (click)="cerrarSesion()">Cerrar sesión</button>
+          </div>
+        </div>
+      </header>
+
+      <main class="main-content">
+        <app-dashboard *ngIf="tab==='inicio'" [busqueda]="busquedaDashboard" (navigate)="navigate($event)" (pendientesChange)="silabosPendientes=$event"></app-dashboard>
+
+        <header *ngIf="tab!=='inicio'" class="page-heading">
+          <div><p class="eyebrow">PORTAL ACADÉMICO · CICLO 2026-2</p><h1>{{pageTitle}}</h1><p class="page-description">{{pageDescription}}</p></div>
+        </header>
+
+        <app-disponibilidad *ngIf="tab==='disponibilidad'"></app-disponibilidad>
+        <app-carga-academica *ngIf="tab==='nueva'||tab==='consultar'" [modo]="tab==='consultar'?'consultar':'nueva'"></app-carga-academica>
+        <app-reemplazos *ngIf="tab==='reemplazos'"></app-reemplazos>
+        <app-silabos *ngIf="tab==='silabos'" (pendientesChange)="silabosPendientes=$event"></app-silabos>
+      </main>
+    </div>
+  </div>
+</ng-container>
+
+<ng-template #authenticationGate>
+  <main class="auth-gate">
+    <section class="auth-card" aria-labelledby="auth-title">
+      <img src="/assets/logo.jpg" alt="Logo UPC">
+      <ng-container *ngIf="auth.status()==='loading'">
+        <h1 id="auth-title">Verificando sesión</h1>
+        <p>Conectando con Microsoft Entra ID...</p>
+      </ng-container>
+      <div *ngIf="auth.status()==='unauthenticated'">
+        <h1 id="auth-title">Iniciar sesión</h1>
+        <p>Inicia sesión con tu cuenta institucional para acceder al sistema.</p>
+        <button type="button" (click)="auth.signIn()">Iniciar sesión con Microsoft</button>
+      </div>
+      <div *ngIf="auth.status()==='error'">
+        <h1 id="auth-title">No se pudo iniciar sesión</h1>
+        <p class="auth-error" role="alert">{{auth.errorMessage()}}</p>
+        <button type="button" (click)="auth.signIn()">Reintentar</button>
+      </div>
+    </section>
+  </main>
+</ng-template>

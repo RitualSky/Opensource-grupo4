@@ -59,6 +59,39 @@ npm start
 La aplicación web estará en `http://localhost:4200`. La URL base de la API se
 configura en [`frontend/src/environments/environment.ts`](./frontend/src/environments/environment.ts).
 
+## Autenticación con Microsoft Entra ID
+
+La aplicación muestra la puerta de inicio de sesión antes de cargar las vistas.
+El frontend obtiene un access token delegado con MSAL y Spring valida su firma,
+tenant, audiencia y scope `access_as_user` antes de permitir cualquier ruta
+`/api/**`.
+
+Configura la app registration de Entra con la plataforma **Single-page
+application (SPA)** y agrega `http://localhost:4200` como redirect URI. Expón
+también el scope de API
+`api://59385a6b-54e6-4a8e-95ca-fb6ac125c9c3/access_as_user` y otorga el
+consentimiento requerido. El scope y los identificadores públicos se configuran
+en [`frontend/src/environments/environment.ts`](./frontend/src/environments/environment.ts).
+No se debe agregar un client secret al frontend.
+
+En el manifiesto de la app registration que expone la API, configura
+`"requestedAccessTokenVersion": 2`. El backend valida tokens v2; si el valor
+está en `null` o `1`, Entra puede emitir tokens v1 que el backend rechazará.
+Después de cambiarlo, cierra sesión y vuelve a entrar para obtener un token
+nuevo.
+
+El backend usa el tenant y la audiencia configurados en `application.yml`. Para
+otros entornos, configura las variables antes de iniciar Spring:
+
+```powershell
+$env:ENTRA_TENANT_ID = "c80093b0-33d2-460d-bb11-7ce775fd3199"
+$env:ENTRA_API_AUDIENCE = "59385a6b-54e6-4a8e-95ca-fb6ac125c9c3"
+$env:CORS_ALLOWED_ORIGINS = "https://academico.ejemplo.edu"
+```
+
+El redirect URI del frontend se obtiene de `window.location.origin`; registra
+el origen de cada despliegue en Entra y en `CORS_ALLOWED_ORIGINS`.
+
 ## Ejecutar con PostgreSQL
 
 1. Crea una base de datos PostgreSQL y prepara sus tablas usando
@@ -122,6 +155,63 @@ npm test -- --watch=false
 
 Karma ejecuta las pruebas en modo headless; asegúrate de tener disponible
 Chrome o configura un navegador Chromium compatible.
+
+## Despliegue en Azure con GitHub Actions
+
+El workflow [`deploy-azure.yml`](./.github/workflows/deploy-azure.yml) se
+ejecuta en pull requests hacia `master` y en cada push a `master`. Construye
+ambas aplicaciones, ejecuta sus pruebas y espera a que SonarCloud apruebe el
+quality gate. El despliegue de ambos App Service solo se ejecuta en `master`
+y únicamente si todos esos pasos pasan.
+
+### Checklist de configuración
+
+1. En SonarCloud, crea o vincula el proyecto del repositorio y confirma que
+   exista un quality gate configurado. El análisis del workflow usa
+   [`sonar-project.properties`](./sonar-project.properties), incluyendo
+   cobertura JaCoCo y LCOV.
+2. En **Settings → Secrets and variables → Actions** del repositorio, agrega:
+
+   **Secrets**
+
+   | Nombre | Valor |
+   |---|---|
+   | `SONAR_TOKEN` | Token de SonarCloud |
+   | `AZURE_WEBAPP_PUBLISH_PROFILE_BACKEND` | Publish profile descargado del App Service Java |
+   | `AZURE_WEBAPP_PUBLISH_PROFILE_FRONTEND` | Publish profile descargado del App Service Node |
+
+   **Variables**
+
+   | Nombre | Valor |
+   |---|---|
+   | `SONAR_ORGANIZATION` | Clave de organización de SonarCloud |
+   | `SONAR_PROJECT_KEY` | Clave del proyecto de SonarCloud |
+   | `AZURE_WEBAPP_NAME_BACKEND` | Nombre del App Service Java |
+   | `AZURE_WEBAPP_NAME_FRONTEND` | Nombre del App Service Node |
+   | `BACKEND_API_URL` | URL HTTPS de la API, por ejemplo `https://mi-api.azurewebsites.net/api/v1` |
+
+3. Configura el App Service **Java** para usar Java 25 y agrega estas variables
+   de aplicación: `SPRING_PROFILES_ACTIVE=prod`, `DB_URL`, `DB_USERNAME`,
+   `DB_PASSWORD`, `ENTRA_TENANT_ID`, `ENTRA_API_AUDIENCE`, `ENTRA_API_SCOPE`
+   y `CORS_ALLOWED_ORIGINS` (el origen HTTPS del App Service frontend). Configura
+   el comando de inicio como
+   `java -jar /home/site/wwwroot/carga-academica-1.0.0.jar`. La base de datos
+   PostgreSQL debe existir y tener el esquema preparado antes de iniciar la API.
+4. Configura el App Service **Node** con un runtime Node compatible y el comando
+   de inicio `pm2 serve /home/site/wwwroot --no-daemon --spa` para servir los
+   archivos Angular y resolver rutas de la SPA. El frontend se construye con
+   `BACKEND_API_URL`, así que su valor debe ser la URL pública de la API.
+5. Registra el origen HTTPS del frontend como redirect URI de tipo SPA en
+   Microsoft Entra ID. Verifica también que `CORS_ALLOWED_ORIGINS` en el backend
+   contenga ese mismo origen.
+6. En **Settings → Branches**, protege `master` y marca como requerido el check
+   **Build, tests, and SonarCloud quality gate**. Así SonarCloud pasa antes del
+   merge; después del merge el workflow repite las verificaciones y despliega
+   ambas aplicaciones solo si el quality gate está aprobado.
+
+Los publish profiles y las credenciales de base de datos son secretos: no los
+guardes en el repositorio. Si Azure no ofrece Java 25 para el App Service
+existente, será necesario desplegar el backend como contenedor con Java 25.
 
 ## Estructura del repositorio
 

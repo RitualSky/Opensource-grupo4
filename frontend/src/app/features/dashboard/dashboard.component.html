@@ -1,0 +1,143 @@
+<ng-container *ngIf="estado$ | async as estado">
+  <p *ngIf="estado.tipo==='cargando'" class="empty-state" role="status">Cargando el panel académico...</p>
+  <p *ngIf="estado.tipo==='error'" class="error-banner" role="alert">{{estado.mensaje}}</p>
+  <section *ngIf="estado.tipo==='exito'" class="dashboard">
+    <div class="dashboard-grid">
+      <article class="dashboard-card overview-card">
+        <div class="panel-heading">
+          <div><h2>Resumen académico</h2><p>Indicadores principales · Ciclo 2026-2</p></div>
+          <button type="button" class="dashboard-create" (click)="navigate.emit('nueva')">＋ Nueva asignación</button>
+        </div>
+        <div class="overview-stats">
+          <button type="button" class="stat-tile stat-rose" (click)="navigate.emit('consultar')">
+            <span class="stat-icon">▤</span><strong>{{cargasActivas}}</strong><span>Cargas activas</span><small>Asignaciones vigentes</small>
+          </button>
+          <button type="button" class="stat-tile stat-amber" (click)="navigate.emit('disponibilidad')">
+            <span class="stat-icon">◷</span><strong>{{disponibilidades.length}}</strong><span>Disponibilidades</span><small>Bloques registrados</small>
+          </button>
+          <button type="button" class="stat-tile stat-green" (click)="navigate.emit('silabos')">
+            <span class="stat-icon">☷</span><strong>{{silabosPendientes}}</strong><span>Sílabos pendientes</span><small>Revisión requerida</small>
+          </button>
+          <button type="button" class="stat-tile stat-lilac" (click)="navigate.emit('reemplazos')">
+            <span class="stat-icon">⇄</span><strong>{{reemplazosPendientes}}</strong><span>Reemplazos</span><small>Por confirmar</small>
+          </button>
+        </div>
+      </article>
+
+      <article class="dashboard-card trend-card">
+        <div class="panel-heading">
+          <div><h2>Actividad semanal</h2><p>Cargas y disponibilidades</p></div>
+          <button type="button" class="panel-more" aria-label="Ver cargas académicas" (click)="navigate.emit('consultar')">⋮</button>
+        </div>
+        <svg class="trend-chart" viewBox="0 0 360 160" role="img" aria-label="Cargas y disponibilidades registradas por día">
+          <line *ngFor="let y of [32,64,96,128]" x1="20" [attr.y1]="y" x2="340" [attr.y2]="y"></line>
+          <polyline *ngIf="cargasActivas" class="trend-line trend-loads" [attr.points]="cargasPoints"></polyline>
+          <polyline *ngIf="disponibilidades.length" class="trend-line trend-availability" [attr.points]="disponibilidadPoints"></polyline>
+          <text *ngIf="!hayActividadSemanal" class="trend-empty" x="180" y="86">Sin datos disponibles</text>
+          <text *ngFor="let day of cargasPorDia; let i = index" [attr.x]="20 + i * 53" y="151">{{day.short}}</text>
+        </svg>
+        <div class="chart-legend"><span><i class="legend-blue"></i>Cargas</span><span><i class="legend-green"></i>Disponibilidad</span></div>
+      </article>
+
+      <article class="dashboard-card daily-card">
+        <div class="panel-heading">
+          <div><h2>Cargas por día</h2><p>Asignaciones y disponibilidad</p></div>
+          <button type="button" class="panel-more" aria-label="Consultar cargas" (click)="navigate.emit('consultar')">⋮</button>
+        </div>
+        <div *ngIf="hayActividadSemanal; else noWeekdayActivity" class="weekday-chart">
+          <div class="weekday-column" *ngFor="let day of cargasPorDia">
+            <div class="weekday-bars">
+              <span class="weekday-bar bar-blue" [style.height.%]="day.cargasHeight" [attr.title]="day.cargas + ' cargas'"></span>
+              <span class="weekday-bar bar-green" [style.height.%]="day.disponibilidadHeight" [attr.title]="day.disponibilidad + ' disponibilidades'"></span>
+            </div>
+            <small>{{day.short}}</small>
+          </div>
+        </div>
+        <ng-template #noWeekdayActivity><div class="chart-empty">Sin datos disponibles</div></ng-template>
+        <div *ngIf="hayActividadSemanal" class="chart-legend"><span><i class="legend-blue"></i>Cargas activas</span><span><i class="legend-green"></i>Disponibilidad</span></div>
+      </article>
+
+      <article class="dashboard-card syllabus-card">
+        <div class="panel-heading">
+          <div><h2>Estado de sílabos</h2><p>Revisión académica</p></div>
+          <button type="button" class="panel-more" aria-label="Gestionar sílabos" (click)="navigate.emit('silabos')">⋮</button>
+        </div>
+        <div class="status-chart">
+          <div class="status-row" *ngFor="let item of silabosPorEstado">
+            <span class="status-dot" [ngClass]="item.color"></span>
+            <span class="status-name">{{item.label}}</span>
+            <strong>{{item.count}}</strong>
+            <div class="status-track"><span [ngClass]="item.color" [style.width.%]="item.width"></span></div>
+          </div>
+        </div>
+        <button type="button" class="text-action" (click)="navigate.emit('silabos')">Abrir revisión <span>›</span></button>
+      </article>
+
+      <article class="dashboard-card replacement-card">
+        <div class="panel-heading">
+          <div><h2>Reemplazos</h2><p>Estado de contingencias</p></div>
+          <button type="button" class="panel-more" aria-label="Ver reemplazos" (click)="navigate.emit('reemplazos')">⋮</button>
+        </div>
+        <div class="replacement-total">{{reemplazos.length}}<small>registrados</small></div>
+        <div class="replacement-bars">
+          <div *ngFor="let item of reemplazosPorEstado" class="replacement-item">
+            <div><span>{{item.label}}</span><strong>{{item.count}}</strong></div>
+            <div class="replacement-track"><span [ngClass]="item.color" [style.width.%]="item.width"></span></div>
+          </div>
+        </div>
+        <button type="button" class="text-action" (click)="navigate.emit('reemplazos')">Gestionar <span>›</span></button>
+      </article>
+
+      <article class="dashboard-card table-card">
+        <div class="panel-heading">
+          <div><h2>Cargas recientes</h2><p>Programación académica actual</p></div>
+          <button type="button" class="text-action" (click)="navigate.emit('consultar')">Ver todas <span>›</span></button>
+        </div>
+        <div class="dashboard-table-wrap">
+          <table class="dashboard-table">
+            <thead><tr><th>#</th><th>Curso / sección</th><th>Docente</th><th>Horario</th><th>Estado</th></tr></thead>
+            <tbody>
+              <tr *ngFor="let carga of cargasDashboard; let i = index">
+                <td>{{i + 1}}</td><td><strong>{{carga.curso}}</strong><small>Sección {{carga.seccion}}</small></td>
+                <td>{{carga.docente}}</td><td>{{diaLabel(carga.diaSemana)}} · {{carga.horaInicio}}</td>
+                <td><span class="status-pill" [class.status-inactive]="carga.estado==='ANULADA'">{{carga.estado==='ACTIVA'?'Activa':'Anulada'}}</span></td>
+              </tr>
+              <tr *ngIf="!cargasDashboard.length"><td colspan="5" class="table-empty">No se encontraron cargas.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </article>
+
+      <article class="dashboard-card campus-card">
+        <div class="panel-heading">
+          <div><h2>Cargas por sede</h2><p>Distribución de asignaciones activas</p></div>
+          <button type="button" class="panel-more" aria-label="Ver cargas por sede" (click)="navigate.emit('consultar')">⋮</button>
+        </div>
+        <div *ngIf="cargasPorSede.length; else noCampusData" class="campus-list">
+          <div class="campus-row" *ngFor="let sede of cargasPorSede">
+            <div><span>{{sede.nombre}}</span><strong>{{sede.count}}</strong></div>
+            <div class="campus-track"><span [style.width.%]="sede.width"></span></div>
+          </div>
+        </div>
+        <ng-template #noCampusData><div class="compact-empty">Aún no hay cargas activas.</div></ng-template>
+        <button type="button" class="text-action" (click)="navigate.emit('consultar')">Ver programación <span>›</span></button>
+      </article>
+
+      <article class="dashboard-card tasks-card">
+        <div class="panel-heading">
+          <div><h2>Seguimiento</h2><p>Pendientes de gestión</p></div>
+          <span class="task-mark" aria-hidden="true">✓</span>
+        </div>
+        <button type="button" class="task-row" (click)="navigate.emit('silabos')">
+          <span class="task-icon task-purple">▧</span><span><strong>Sílabos por revisar</strong><small>Revisión y aprobación</small></span><b>{{silabosPendientes}}</b>
+        </button>
+        <button type="button" class="task-row" (click)="navigate.emit('reemplazos')">
+          <span class="task-icon task-orange">⇄</span><span><strong>Reemplazos pendientes</strong><small>Confirmación requerida</small></span><b>{{reemplazosPendientes}}</b>
+        </button>
+        <button type="button" class="task-row" (click)="navigate.emit('disponibilidad')">
+          <span class="task-icon task-blue">◷</span><span><strong>Disponibilidad docente</strong><small>Bloques registrados</small></span><b>{{disponibilidades.length}}</b>
+        </button>
+      </article>
+    </div>
+  </section>
+</ng-container>
